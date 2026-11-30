@@ -510,7 +510,7 @@ private fun DayChip(
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val numberColor = when {
-        isSelected -> GradeyColors.OnAccent
+        isSelected -> MaterialTheme.colorScheme.onPrimary
         isToday -> primary
         else -> MaterialTheme.colorScheme.onSurface
     }

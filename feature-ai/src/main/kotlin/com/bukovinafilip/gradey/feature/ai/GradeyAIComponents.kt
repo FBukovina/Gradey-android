@@ -116,7 +116,7 @@ internal fun AIOrbIcon(size: Dp, icon: String, modifier: Modifier = Modifier) {
     Box(
         modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.brandGradient).clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
-    ) { GradeyIcon(icon, size = size / 2, tint = GradeyColors.OnAccent) }
+    ) { GradeyIcon(icon, size = size / 2, tint = MaterialTheme.colorScheme.onPrimary) }
 }
 
 internal enum class AIBannerKind { PAUSED, ERROR }

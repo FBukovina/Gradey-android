@@ -15,6 +15,13 @@
     <string name="today_greeting_morning">dobrý ráno</string>
     <string name="today_greeting_afternoon">čau</string>
     <string name="today_greeting_evening">dobrej večer</string>
+    <string name="today_christmas_greeting">veselý vánoce!</string>
+    <plurals name="today_christmas_countdown">
+        <item quantity="one">do štědrýho dne zbejvá %1$d den</item>
+        <item quantity="few">do štědrýho dne zbejvaj %1$d dny</item>
+        <item quantity="many">do štědrýho dne zbejvá %1$d dne</item>
+        <item quantity="other">do štědrýho dne zbejvá %1$d dní</item>
+    </plurals>
     <string name="today_hero_average">průměr</string>
     <string name="today_hero_lessons_today">hodin dneska</string>
     <string name="today_hero_new_marks">nový známky</string>
