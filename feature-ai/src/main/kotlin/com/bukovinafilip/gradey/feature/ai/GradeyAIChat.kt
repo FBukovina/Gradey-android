@@ -640,7 +640,7 @@ private fun ComposerButton(icon: String, label: String, enabled: Boolean, onClic
             .semantics { contentDescription = label }.testTag(tag)
             .graphicsLayer { this.alpha = alpha }.background(fill, CircleShape),
         contentAlignment = Alignment.Center,
-    ) { GradeyIcon(icon, size = 16.dp, tint = GradeyColors.OnAccent) }
+    ) { GradeyIcon(icon, size = 16.dp, tint = MaterialTheme.colorScheme.onPrimary) }
 }
 
 /** "x of y Compute remaining · Resets at …" in caption2 medium, tabular and centred; a counter past 1,800 characters. */
@@ -665,7 +665,7 @@ private fun QuotaLine(remaining: Int?, dailyLimit: Int?, resetAt: Long?, draftLe
                 stringResource(R.string.gradey_ai_early_access_badge),
                 Modifier.background(MaterialTheme.colorScheme.brandGradient, CircleShape).padding(horizontal = 7.dp, vertical = 2.dp)
                     .testTag("gradeyAIEarlyAccessBadge"),
-                style = GradeyType.caption2Bold, color = GradeyColors.OnAccent, maxLines = 1,
+                style = GradeyType.caption2Bold, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1,
             )
             Text(
                 text, Modifier.weight(1f, fill = false), style = GradeyType.caption2Medium.tabular(),

@@ -586,10 +586,11 @@ fun GradeyPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = 
             .padding(horizontal = GradeySpacing.lg, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = GradeyColors.OnAccent, strokeWidth = 2.5.dp)
+        val onAccent = MaterialTheme.colorScheme.onPrimary
+        if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = onAccent, strokeWidth = 2.5.dp)
         else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GradeySpacing.sm)) {
-            if (icon != null) GradeyIcon(icon, size = 18.dp, tint = GradeyColors.OnAccent)
-            Text(text, style = GradeyType.headline, color = GradeyColors.OnAccent, textAlign = TextAlign.Center)
+            if (icon != null) GradeyIcon(icon, size = 18.dp, tint = onAccent)
+            Text(text, style = GradeyType.headline, color = onAccent, textAlign = TextAlign.Center)
         }
     }
 }
@@ -689,7 +690,7 @@ fun BrandGradientIcon(icon: String, modifier: Modifier = Modifier, size: Dp = 20
 @Composable
 fun AIOrb(size: Dp, modifier: Modifier = Modifier) {
     Box(modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.brandGradient).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-        GradeyIcon(HugeIcons.Sparkles, size = size / 2, tint = GradeyColors.OnAccent)
+        GradeyIcon(HugeIcons.Sparkles, size = size / 2, tint = MaterialTheme.colorScheme.onPrimary)
     }
 }
 
@@ -1188,7 +1189,7 @@ fun TextStyle.struck(struck: Boolean): TextStyle = if (struck) copy(textDecorati
 /** Provides [LocalContentColor] for content on the brand gradient. */
 @Composable
 fun OnAccentContent(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalContentColor provides GradeyColors.OnAccent, content = content)
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimary, content = content)
 }
 
 /** Fixed-width spacer for dense rows. */

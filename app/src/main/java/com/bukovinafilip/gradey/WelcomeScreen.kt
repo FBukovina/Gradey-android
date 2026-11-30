@@ -205,7 +205,7 @@ private fun ConsentRow(text: String, checked: Boolean, tag: String, onChange: (B
         Box(
             Modifier.size(24.dp).then(if (checked) Modifier.background(primary, shape) else Modifier.border(1.5.dp, MaterialTheme.gradeyColors.tertiaryLabel, shape)),
             contentAlignment = Alignment.Center,
-        ) { if (checked) GradeyIcon(HugeIcons.Tick02, size = 14.dp, tint = GradeyColors.OnAccent) }
+        ) { if (checked) GradeyIcon(HugeIcons.Tick02, size = 14.dp, tint = MaterialTheme.colorScheme.onPrimary) }
         Text(text, Modifier.weight(1f), style = GradeyType.subheadline, color = MaterialTheme.colorScheme.onSurface)
     }
 }

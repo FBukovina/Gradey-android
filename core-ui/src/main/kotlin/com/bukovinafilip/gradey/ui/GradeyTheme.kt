@@ -36,8 +36,16 @@ object GradeyColors {
     val SecondaryLight = Color(0xFF1DA565)
     val SecondaryDark = Color(0xFF1FF98C)
 
-    /** Dark ink on the brand gradient and on every Recap surface (iOS `Brand.onAccent`). */
+    val ChristmasPrimaryLight = Color(0xFFD4213D)
+    val ChristmasPrimaryDark = Color(0xFFFF5A6E)
+    val ChristmasSecondaryLight = Color(0xFF9E1030)
+    val ChristmasSecondaryDark = Color(0xFFE8344E)
+
+    /** Dark ink on the standard teal gradient and on every Recap surface (iOS `Brand.standardOnAccent`). */
     val OnAccent = Color(0xFF041814)
+    val ChristmasOnAccentLight = Color(0xFFFFFFFF)
+    val ChristmasOnAccentDark = Color(0xFF180407)
+    val SnowFlakeLight = Color(0xFF9EB0CC)
 
     val Excellent = Color(0xFF1E9F69)
     val GoodLight = Color(0xFF108A94)
@@ -123,6 +131,7 @@ data class GradeyExtendedColors(
     val teal: Color,
     val red: Color,
     val isDark: Boolean,
+    val isChristmas: Boolean = false,
 ) {
     // Legacy names, mapped onto the new tokens until every screen is migrated.
     val tertiaryGroupedBackground: Color get() = tertiaryFill
@@ -162,6 +171,15 @@ private val DarkExtended = GradeyExtendedColors(
     teal = GradeyColors.TealDark,
     red = GradeyColors.Poor,
     isDark = true,
+)
+
+private val ChristmasLightExtended = LightExtended.copy(
+    isChristmas = true,
+)
+
+private val ChristmasDarkExtended = DarkExtended.copy(
+    settingsBackground = Color(0xFF0B0304),
+    isChristmas = true,
 )
 
 private val LightScheme = lightColorScheme(
@@ -222,6 +240,28 @@ private val DarkScheme = darkColorScheme(
     errorContainer = GradeyColors.Poor.copy(alpha = 0.18f),
     onErrorContainer = GradeyColors.Poor,
     scrim = GradeyColors.Black.copy(alpha = 0.5f),
+)
+
+private val ChristmasLightScheme = LightScheme.copy(
+    primary = GradeyColors.ChristmasPrimaryLight,
+    onPrimary = GradeyColors.ChristmasOnAccentLight,
+    primaryContainer = GradeyColors.ChristmasPrimaryLight.copy(alpha = 0.14f),
+    onPrimaryContainer = GradeyColors.ChristmasPrimaryLight,
+    secondary = GradeyColors.ChristmasSecondaryLight,
+    onSecondary = GradeyColors.ChristmasOnAccentLight,
+    secondaryContainer = GradeyColors.ChristmasPrimaryLight.copy(alpha = 0.12f),
+    onSecondaryContainer = GradeyColors.ChristmasPrimaryLight,
+)
+
+private val ChristmasDarkScheme = DarkScheme.copy(
+    primary = GradeyColors.ChristmasPrimaryDark,
+    onPrimary = GradeyColors.ChristmasOnAccentDark,
+    primaryContainer = GradeyColors.ChristmasPrimaryDark.copy(alpha = 0.14f),
+    onPrimaryContainer = GradeyColors.ChristmasPrimaryDark,
+    secondary = GradeyColors.ChristmasSecondaryDark,
+    onSecondary = GradeyColors.ChristmasOnAccentDark,
+    secondaryContainer = GradeyColors.ChristmasPrimaryDark.copy(alpha = 0.12f),
+    onSecondaryContainer = GradeyColors.ChristmasPrimaryDark,
 )
 
 val LocalGradeyColors = staticCompositionLocalOf { LightExtended }
@@ -331,11 +371,24 @@ val ColorScheme.brandGradient: Brush
 @Composable
 fun GradeyTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    christmas: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalGradeyColors provides if (darkTheme) DarkExtended else LightExtended) {
+    val extended = when {
+        darkTheme && christmas -> ChristmasDarkExtended
+        darkTheme -> DarkExtended
+        christmas -> ChristmasLightExtended
+        else -> LightExtended
+    }
+    val scheme = when {
+        darkTheme && christmas -> ChristmasDarkScheme
+        darkTheme -> DarkScheme
+        christmas -> ChristmasLightScheme
+        else -> LightScheme
+    }
+    CompositionLocalProvider(LocalGradeyColors provides extended) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkScheme else LightScheme,
+            colorScheme = scheme,
             typography = GradeyTypography,
             shapes = GradeyShapes,
             content = content,

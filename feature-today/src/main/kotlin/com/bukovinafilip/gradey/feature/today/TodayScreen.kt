@@ -1,8 +1,10 @@
 package com.bukovinafilip.gradey.feature.today
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
+import com.bukovinafilip.gradey.domain.ChristmasSeason
 import com.bukovinafilip.gradey.domain.GradeMath
 import com.bukovinafilip.gradey.domain.SchoolInsightState
 import com.bukovinafilip.gradey.model.DashboardData
@@ -35,10 +38,13 @@ import com.bukovinafilip.gradey.ui.ToolbarIconButton
 import com.bukovinafilip.gradey.ui.HugeIcons
 import com.bukovinafilip.gradey.ui.GradeyType
 import com.bukovinafilip.gradey.ui.ReconnectNotice
+import com.bukovinafilip.gradey.ui.SnowfallOverlay
 import com.bukovinafilip.gradey.ui.StatDivider
 import com.bukovinafilip.gradey.ui.StatTile
+import com.bukovinafilip.gradey.ui.gradeyColors
 import com.bukovinafilip.gradey.ui.isScrolled
 import com.bukovinafilip.gradey.ui.rememberSchoolTime
+import java.time.LocalDate
 
 /**
  * Today tab (iOS 2.8.1 `TodayView`): reconnect notice, greeting with three stats, the Recap tile,
@@ -75,6 +81,8 @@ fun TodayScreen(
     danceSection: (@Composable () -> Unit)? = null,
     /** A lesson is today, which moves [danceSection] up next to the school day; otherwise it closes the screen. */
     isDanceDay: Boolean = false,
+    /** Optional override for the Christmas countdown date in debug/testing builds. */
+    seasonDate: LocalDate? = null,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val listState = rememberLazyListState()
@@ -90,7 +98,13 @@ fun TodayScreen(
     val reconnect = remember(linkedAccounts, activeAccountID) { accountRequiringReconnect(linkedAccounts, activeAccountID) }
     val accountName = remember(linkedAccounts, activeAccountID) { linkedAccounts.firstOrNull { it.id == activeAccountID }?.displayName }
 
-    Column(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
+        if (MaterialTheme.gradeyColors.isChristmas) {
+            SnowfallOverlay(
+                Modifier.fillMaxWidth().fillMaxHeight(0.45f).align(Alignment.TopCenter),
+            )
+        }
+        Column(Modifier.fillMaxSize()) {
         GradeyTopBar(
             title = stringResource(R.string.today_title),
             scrolled = scrolled,
@@ -125,7 +139,7 @@ fun TodayScreen(
             item(key = "hero", contentType = "hero") {
                 TodayHero(
                     fullName = dashboard.user?.fullName, classAbbrev = dashboard.user?.classAbbrev, accountName = accountName,
-                    average = average, timetable = timetable, newMarks = newMarkIDs.size,
+                    average = average, timetable = timetable, newMarks = newMarkIDs.size, seasonDate = seasonDate,
                 )
             }
             if (recapTile != null) item(key = "recap", contentType = "recap") { recapTile() }
@@ -139,6 +153,7 @@ fun TodayScreen(
             }
             if (hasMealAccount) item(key = "lunch", contentType = "lunch") { LunchSection(mealMenu, onOpenMeals) }
             if (danceSection != null && !isDanceDay) item(key = "dance", contentType = "dance") { danceSection() }
+        }
         }
     }
 }
@@ -154,6 +169,7 @@ private fun TodayHero(
     average: String,
     timetable: TimetableWeek?,
     newMarks: Int,
+    seasonDate: LocalDate? = null,
 ) {
     val clock = rememberSchoolTime()
     // Only the greeting slot and the date matter here, so the hero recomposes a few times a day.
@@ -174,11 +190,29 @@ private fun TodayHero(
         Modifier.fillMaxWidth().padding(horizontal = GradeySpacing.xs).testTag("todayHero"),
         verticalArrangement = Arrangement.spacedBy(GradeySpacing.lg),
     ) {
-        Text(
-            if (name != null) "$salutation, $name" else salutation,
-            style = GradeyType.display(30), color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 3, overflow = TextOverflow.Ellipsis,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(GradeySpacing.xs)) {
+            Text(
+                if (name != null) "$salutation, $name" else salutation,
+                style = GradeyType.display(30), color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+            )
+            if (MaterialTheme.gradeyColors.isChristmas) {
+                val daysUntilEve = remember(seasonDate, today) {
+                    ChristmasSeason.daysUntilChristmasEve(seasonDate ?: today)
+                }
+                val christmasLine = if (daysUntilEve > 0) {
+                    pluralStringResource(R.plurals.today_christmas_countdown, daysUntilEve, daysUntilEve)
+                } else {
+                    stringResource(R.string.today_christmas_greeting)
+                }
+                Text(
+                    christmasLine,
+                    style = GradeyType.subheadlineSemibold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("todayChristmasLine"),
+                )
+            }
+        }
         val averageLabel = stringResource(R.string.today_hero_average)
         val lessonsLabel = stringResource(R.string.today_hero_lessons_today)
         val newMarksLabel = stringResource(R.string.today_hero_new_marks)

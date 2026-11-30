@@ -63,6 +63,7 @@ import com.bukovinafilip.gradey.feature.auth.GradeyIdLoginScreen
 import com.bukovinafilip.gradey.feature.login.SchoolLoginScreen
 import com.bukovinafilip.gradey.domain.AbsenceDayLessonResolver
 import com.bukovinafilip.gradey.domain.AbsenceDayLessons
+import com.bukovinafilip.gradey.domain.ChristmasSeason
 import com.bukovinafilip.gradey.domain.Homework
 import com.bukovinafilip.gradey.domain.HomeworkList
 import com.bukovinafilip.gradey.domain.KomensList
@@ -96,12 +97,15 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var pendingLaunchLink: String? = null
+    private var seasonDateOverride by mutableStateOf<java.time.LocalDate?>(null)
+    private var christmasActive by mutableStateOf(false)
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(AppLanguages.localizedContext(newBase))
     }
 
     override fun onResume() {
         super.onResume()
+        refreshChristmasSeason()
         val app = application as GradeyApplication
         app.updates.onForeground()
         // Coming back to the app looks at the dance class again; the repository decides what is due.
@@ -111,6 +115,22 @@ class MainActivity : ComponentActivity() {
             catch (error: kotlinx.coroutines.CancellationException) { throw error }
             catch (_: Exception) { /* Planner keeps pending operations and shows their status on the next visit. */ }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        SeasonalAppIcon.apply(applicationContext, christmasActive)
+    }
+
+    private fun refreshChristmasSeason() {
+        val override = if (BuildConfig.DEBUG) {
+            val prefs = getSharedPreferences("gradey-app-preferences", 0)
+            ChristmasSeason.Override.fromRaw(prefs.getString(ChristmasSeason.OVERRIDE_KEY, null))
+        } else {
+            ChristmasSeason.Override.AUTO
+        }
+        val today = seasonDateOverride ?: java.time.LocalDate.now(com.bukovinafilip.gradey.ui.SchoolTimeZone)
+        christmasActive = ChristmasSeason.isActive(today, override)
     }
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -142,11 +162,20 @@ class MainActivity : ComponentActivity() {
         pendingLaunchLink = savedInstanceState?.getString("gradey.pendingLaunchLink") ?: if (savedInstanceState == null) intent?.data?.toString() else null
         val savedTab = savedInstanceState?.getString("gradey.savedTab")?.let { name -> AppTab.entries.firstOrNull { it.name == name } }
         val destination = gradeyDestination(pendingLaunchLink) ?: AppDestination(savedTab ?: AppTab.TODAY)
+        if (BuildConfig.DEBUG) {
+            seasonDateOverride = intent?.getStringExtra("gradey.seasonNow")?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+        }
+        refreshChristmasSeason()
         intent?.data = null // Recreating the process must not replay a consumed creation URL over a saved draft.
         setContent {
-            GradeyTheme(darkTheme = androidx.compose.foundation.isSystemInDarkTheme()) {
+            GradeyTheme(
+                darkTheme = androidx.compose.foundation.isSystemInDarkTheme(),
+                christmas = christmasActive,
+            ) {
                 // Test tags double as resource ids, so the baseline profile walk finds controls in any language.
-                Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) { GradeyApp(initialDestination = destination) }
+                Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
+                    GradeyApp(initialDestination = destination, seasonDate = seasonDateOverride)
+                }
             }
         }
     }
@@ -161,7 +190,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun GradeyApp(initialDestination: AppDestination, model: GradeyViewModel = androidx.lifecycle.viewmodel.compose.viewModel()) {
+private fun GradeyApp(
+    initialDestination: AppDestination,
+    seasonDate: java.time.LocalDate? = null,
+    model: GradeyViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
+) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
@@ -335,6 +368,7 @@ private fun GradeyApp(initialDestination: AppDestination, model: GradeyViewModel
                                     { TodayDanceSection(rows, danceNow, showsSavedDataNote = dance.lastRefreshFailed, onOpen = model::openVavruska) }
                                 },
                                 isDanceDay = danceRows?.isDanceDay == true,
+                                seasonDate = seasonDate,
                                 // Komens exists only in Bakaláři.
                                 onOpenMessages = if (state.school?.provider == com.bukovinafilip.gradey.model.SchoolProvider.BAKALARI) model::openKomens else null,
                                 unreadMessages = remember(state.komens, state.komensReadIDs) { KomensList.unreadCount(state.komens, state.komensReadIDs) },

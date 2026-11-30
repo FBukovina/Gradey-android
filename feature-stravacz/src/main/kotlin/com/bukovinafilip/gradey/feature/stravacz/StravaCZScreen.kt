@@ -481,8 +481,8 @@ private fun OrderSquare(mealID: Int, ordered: Boolean, submitting: Boolean, enab
             contentAlignment = Alignment.Center,
         ) {
             when {
-                submitting -> CircularProgressIndicator(Modifier.size(18.dp), color = if (ordered) GradeyColors.OnAccent else primary, strokeWidth = 2.dp)
-                ordered -> GradeyIcon(HugeIcons.Tick02, size = 15.dp, tint = GradeyColors.OnAccent)
+                submitting -> CircularProgressIndicator(Modifier.size(18.dp), color = if (ordered) MaterialTheme.colorScheme.onPrimary else primary, strokeWidth = 2.dp)
+                ordered -> GradeyIcon(HugeIcons.Tick02, size = 15.dp, tint = MaterialTheme.colorScheme.onPrimary)
             }
         }
     }

@@ -273,7 +273,7 @@ private fun TodayLessonChip(lesson: ScheduledLesson, state: LessonChipState, onC
     }
     val shape = RoundedCornerShape(GradeyRadius.sm)
     val foreground = when (state) {
-        LessonChipState.CURRENT -> GradeyColors.OnAccent
+        LessonChipState.CURRENT -> MaterialTheme.colorScheme.onPrimary
         LessonChipState.UPCOMING -> MaterialTheme.colorScheme.onSurface
         LessonChipState.PAST -> MaterialTheme.gradeyColors.secondaryLabel
         LessonChipState.CANCELLED -> GradeyColors.Poor

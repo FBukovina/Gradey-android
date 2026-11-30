@@ -15,6 +15,11 @@
     <string name="today_greeting_morning">Good morning</string>
     <string name="today_greeting_afternoon">Good afternoon</string>
     <string name="today_greeting_evening">Good evening</string>
+    <string name="today_christmas_greeting">Merry Christmas!</string>
+    <plurals name="today_christmas_countdown">
+        <item quantity="one">%1$d day until Christmas Eve</item>
+        <item quantity="other">%1$d days until Christmas Eve</item>
+    </plurals>
     <string name="today_hero_average">Average</string>
     <string name="today_hero_lessons_today">Lessons today</string>
     <string name="today_hero_new_marks">New marks</string>
