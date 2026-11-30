@@ -3,14 +3,26 @@ package com.bukovinafilip.gradey
 import java.net.URI
 import java.net.URLDecoder
 import com.bukovinafilip.gradey.model.PlannerItemType
+import com.bukovinafilip.gradey.model.WebPairingPayload
 
 internal data class PlannerDraftInput(val title: String = "", val type: PlannerItemType = PlannerItemType.HOMEWORK, val dueDate: String? = null)
-internal data class AppDestination(val tab: AppTab, val plannerItemID: String? = null, val plannerDay: String? = null, val plannerDraft: PlannerDraftInput? = null)
+internal data class AppDestination(
+    val tab: AppTab,
+    val plannerItemID: String? = null,
+    val plannerDay: String? = null,
+    val plannerDraft: PlannerDraftInput? = null,
+    val pairingPayload: WebPairingPayload? = null,
+)
 
 internal fun gradeyDestination(raw: String?): AppDestination? {
     val uri = raw?.let { runCatching { URI(it) }.getOrNull() } ?: return null
     if (uri.scheme?.lowercase() !in listOf("gradey", "gradely")) return null
-    return when (uri.host?.lowercase()) {
+    val host = uri.host?.lowercase()
+    if (host == "pair" || (host.isNullOrEmpty() && uri.path == "/pair")) {
+        val payload = WebPairingPayload.parse(raw) ?: return null
+        return AppDestination(AppTab.ACCOUNT, pairingPayload = payload)
+    }
+    return when (host) {
         "today" -> AppDestination(AppTab.TODAY)
         "marks", "subjects" -> AppDestination(AppTab.SUBJECTS)
         "absence" -> AppDestination(AppTab.ABSENCE)

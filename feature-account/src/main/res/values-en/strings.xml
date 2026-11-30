@@ -186,4 +186,42 @@
     <string name="settings_dance_disconnect_confirm">Disconnect</string>
     <string name="settings_show_dance">TŠ Vavruška dance class</string>
     <string name="settings_show_dance_message">Show your dance lessons, prodloužená and ball in Today and Timetable.</string>
+
+    <!-- Linked Devices (Gradey for Web) -->
+    <string name="settings_destination_linked_devices_title">Linked Devices</string>
+    <plurals name="settings_overview_linked_devices_count">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
+    <string name="settings_linked_devices_guest_message">Sign in to Gradey ID to link Gradey for Web on your computer and manage active browsers.</string>
+    <string name="settings_linked_devices_heading">Use Gradey on your computer</string>
+    <string name="settings_linked_devices_instructions">Open Gradey for Web on your computer and scan the QR code shown on screen.</string>
+    <string name="settings_linked_devices_link_action">Link a Device</string>
+    <string name="settings_linked_devices_missing_school">Connect your school account first before linking a browser.</string>
+    <string name="settings_linked_devices_active_section">Web sessions</string>
+    <string name="settings_linked_devices_empty_title">No linked browsers</string>
+    <string name="settings_linked_devices_empty_message">When you sign in to Gradey for Web, active browsers appear here.</string>
+    <string name="settings_linked_devices_first_login">First sign-in</string>
+    <string name="settings_linked_devices_last_active">Last active</string>
+    <string name="settings_linked_devices_revoke_button">Log out</string>
+    <string name="settings_linked_devices_revoke_title">Log out of browser?</string>
+    <string name="settings_linked_devices_revoke_message">%1$s will immediately lose access to your school data.</string>
+    <string name="settings_linked_devices_revoke_confirm">Log out device</string>
+    <string name="settings_linked_devices_revoke_all_action">Log out of all web sessions</string>
+    <string name="settings_linked_devices_revoke_all_title">Log out of all browsers?</string>
+    <string name="settings_linked_devices_revoke_all_message">Every linked computer browser will be signed out of Gradey for Web right away.</string>
+    <string name="settings_linked_devices_revoke_all_confirm">Log out all</string>
+    <string name="settings_linked_devices_confirm_title">Link browser</string>
+    <string name="settings_linked_devices_confirm_browser">Browser</string>
+    <string name="settings_linked_devices_confirm_os">System</string>
+    <string name="settings_linked_devices_confirm_account">School account</string>
+    <string name="settings_linked_devices_confirm_security_note">Your school password stays on this phone. You can log out of this browser here at any time.</string>
+    <string name="settings_linked_devices_confirm_approve">Link Device</string>
+    <string name="settings_linked_devices_scanner_hint">Point your camera at the QR code in Gradey for Web</string>
+    <string name="settings_linked_devices_scanner_requesting">Requesting camera access…</string>
+    <string name="settings_linked_devices_scanner_denied_title">Camera access needed</string>
+    <string name="settings_linked_devices_scanner_denied_message">Allow camera access in Settings to scan the Gradey for Web QR code, or paste the pairing link below.</string>
+    <string name="settings_linked_devices_scanner_invalid_qr">That QR code is not a valid Gradey sign-in code.</string>
+    <string name="settings_linked_devices_manual_toggle">Enter pairing link manually</string>
+    <string name="settings_linked_devices_manual_submit">Continue</string>
 </resources>

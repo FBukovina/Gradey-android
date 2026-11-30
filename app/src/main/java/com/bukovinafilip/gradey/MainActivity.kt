@@ -71,6 +71,7 @@ import com.bukovinafilip.gradey.domain.RecapCalendar
 import com.bukovinafilip.gradey.domain.SchoolAttachment
 import com.bukovinafilip.gradey.domain.TimetableWeeksLoader
 import com.bukovinafilip.gradey.feature.account.SettingsDance
+import com.bukovinafilip.gradey.feature.account.SettingsLinkedDevices
 import com.bukovinafilip.gradey.feature.komens.KomensScreen
 import com.bukovinafilip.gradey.feature.planner.HomeworkDetailSheet
 import com.bukovinafilip.gradey.feature.planner.LessonHomeworkSection
@@ -177,6 +178,7 @@ private fun GradeyApp(initialDestination: AppDestination, model: GradeyViewModel
     }
     // Friends' timetables: chosen from the Timetable title, added there or in Settings.
     val friendsState by model.friends.state.collectAsStateWithLifecycle()
+    val linkedDevicesState by model.linkedDevices.state.collectAsStateWithLifecycle()
     var showAddFriend by rememberSaveable { mutableStateOf(false) }
     var addFriendShowsTimetable by rememberSaveable { mutableStateOf(false) }
     // School homework: its detail sheet opens from Today, the Planner and a lesson.
@@ -449,6 +451,30 @@ private fun GradeyApp(initialDestination: AppDestination, model: GradeyViewModel
                                 account = state.account, linkedAccounts = state.linkedAccounts, onSignOut = { model.signOut() },
                                 preferences = state.preferences, onPreferencesChange = { model.preferences(it) },
                                 onClose = model::back, onOpenSupport = { model.select(AppTab.SUPPORT) },
+                                initialDestination = state.requestedSettingsDestination,
+                                onInitialDestinationHandled = model::settingsDestinationHandled,
+                                linkedDevices = SettingsLinkedDevices(
+                                    devices = linkedDevicesState.devices,
+                                    loading = linkedDevicesState.loading,
+                                    inspectingQr = linkedDevicesState.inspectingQr,
+                                    approving = linkedDevicesState.approving,
+                                    revokingIDs = linkedDevicesState.revokingIDs,
+                                    revokingAll = linkedDevicesState.revokingAll,
+                                    pendingApproval = linkedDevicesState.pendingApproval,
+                                    error = linkedDevicesState.error,
+                                    hasSchoolSession = state.school != null,
+                                    schoolSummary = listOfNotNull(
+                                        state.dashboard.user?.fullName ?: state.school?.linkedAccountDisplayName,
+                                        state.school?.linkedAccountSchoolName ?: state.dashboard.user?.schoolName,
+                                    ).distinct().joinToString(" · ").ifBlank { null },
+                                    onRefresh = { model.linkedDevices.refresh(state.isGuest) },
+                                    onScanCode = model.linkedDevices::handleScannedCode,
+                                    onApprovePending = model.linkedDevices::approvePending,
+                                    onCancelPending = model.linkedDevices::cancelPendingApproval,
+                                    onRevoke = model.linkedDevices::revoke,
+                                    onRevokeAll = model.linkedDevices::revokeAll,
+                                    onDismissError = model.linkedDevices::dismissError,
+                                ),
                                 students = state.school?.eduPage?.linkedStudents.orEmpty(), activeStudentID = state.school?.eduPage?.activeStudent?.id,
                                 onSelectStudent = { model.switchStudent(it) },
                                 activeAccountID = state.school?.linkedAccountID, onActivateAccount = { model.activateAccount(it.id) },

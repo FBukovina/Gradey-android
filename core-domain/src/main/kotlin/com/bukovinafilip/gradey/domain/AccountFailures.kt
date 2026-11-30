@@ -33,6 +33,9 @@ enum class AccountFailureReason(val defaultMessage: String) {
     AUTH_REQUEST_EXPIRED("This sign-in request expired. Start sign-in again."),
     AUTH_CANCELLED("Sign-in was cancelled."),
     BROWSER_UNAVAILABLE("Install or enable a browser to sign in with Apple."),
+    QR_CODE_INVALID("That QR code is not a valid Gradey sign-in code."),
+    QR_CODE_EXPIRED("This QR code has expired. Scan the new code shown on your computer."),
+    SCHOOL_SIGN_IN_REQUIRED("Sign in to your school on this device before linking a browser."),
 }
 
 class AccountFailureException(
