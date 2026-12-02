@@ -2,7 +2,7 @@
 
 Reference: [Gradey iOS 2.8.1, commit `b0677eb`](https://github.com/FBukovina/Gradely/tree/b0677eb), for the screens, Gradey Recap and the report card rebuilt in Android 0.5, and for homework, Komens, friends' timetables and the dance class added in Android 0.6. The other rows were audited against [commit `7487a39`](https://github.com/FBukovina/Gradely/tree/7487a39d4a3c426245c9ccd87690b2ad749f75d4) of 29 September 2026 and have not been re-audited.
 
-This describes the Android 0.6 source, not a production acceptance result. **Implemented** means a user-facing implementation exists; it does not imply a successful real school login, AI generation, purchase or push delivery. A build with missing service configuration must not be presented as a fully working release. See [the 0.6 release notes](releases/0.6.md) and [the 0.5 release notes](releases/0.5.md) for what was verified.
+This describes the Android 0.6 source, not a production acceptance result. **Implemented** means a user-facing implementation exists; it does not imply a successful real school login, AI generation, purchase or push delivery. A build with missing service configuration must not be presented as a fully working release. See [the 0.6 release notes](releases/0.6.md) and [the 0.5 release notes](releases/0.5.md) for what was verified, and [the 0.8 release notes](releases/0.8.md) for the newer launcher and widget changes.
 
 ## Phone feature matrix
 
