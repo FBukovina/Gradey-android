@@ -61,18 +61,21 @@ For the direct APK distribution, use:
 - Supabase project: `ieonvnfzkbyybbkfxupq`
 - Web OAuth client ID: `148928645189-7k5evpr73n6sr20ip6pdglfvsckb3qvt.apps.googleusercontent.com`
 - Android OAuth client ID documented for the original signing key: `148928645189-pq5gl59knq4u53spqnv51eg87min1a7f.apps.googleusercontent.com`
+- Android OAuth client ID for the 0.7 signing key: `148928645189-ice24d6sutus21ffnepb9llo1emb27lb.apps.googleusercontent.com`
 - Web OAuth redirect: `https://ieonvnfzkbyybbkfxupq.supabase.co/auth/v1/callback`
 - Android package: `com.bukovinafilip.gradey`
 - Android signing SHA-1 for 0.2.1 through 0.6: `E0:5F:31:E0:C2:49:86:8B:C4:DB:32:F8:F0:4A:9E:07:BC:74:9F:04`
 - Android signing SHA-1 for 0.7: `D4:21:13:B0:B9:49:05:EF:48:FE:91:65:B8:D1:7C:2D:8C:5D:92:56`
 
-The published 0.7 APK uses a new signing certificate even though it still uses the same web OAuth client ID. In the Gradey Google Cloud project, verify that an Android OAuth client lists `com.bukovinafilip.gradey` and the 0.7 SHA-1; the old signing registration does not cover it. Keep the 0.7 signing key for compatible future direct updates. A separately signed Play distribution needs its own Android OAuth registration.
+The published 0.7 APK uses a new signing certificate even though it still uses the same web OAuth client ID. The 0.7 Android OAuth client was created in the Gradey Google Cloud project (`gradey-9628e`) for `com.bukovinafilip.gradey` and the 0.7 SHA-1 above. Keep the 0.7 signing key for compatible future direct updates. A separately signed Play distribution needs its own Android OAuth registration.
 
 If Google sign-in stops after account selection, check Supabase Auth logs at the time of the attempt. A request with an invalid test token can check that the endpoint responds, but it fails validation before any auth database write and cannot rule out a read-only database or quota restriction.
 
 Google's data-access configuration contains only `openid`, `userinfo.email` and `userinfo.profile`, with no sensitive or restricted scopes. Read-only checks on 27 September confirmed that `/auth/v1/settings` reports both Google and Apple enabled. The unauthenticated `/auth/v1/authorize?provider=google` endpoint returned HTTP 302 to Google's authorization endpoint with the configured web client, exact Supabase callback and default `email profile` scopes. The redirect was not followed and no user sign-in was performed by that check.
 
-Google branding verification/publication and the real Android Google-sign-in → school-connection test remain pending. An earlier provisional `0.2.2` APK passed the historical three-setting configuration check and matched the `0.2.1` signing certificate. The current accounts preview includes those public Google/Supabase settings and has the same signature, but does not satisfy the expanded full-release gate described above. It has not been published. Basic identity-only sign-in has [exceptions to Google's testing-user and seven-day authorization limits](https://support.google.com/cloud/answer/15549945); those exceptions do not complete production branding or verify the app's live sign-in flow.
+Google Auth Platform → **Audience** is in **Testing**. In this status, only accounts listed under **Test users** can authorize scopes subject to the testing restrictions. Google's [basic identity-only exception](https://support.google.com/cloud/answer/15549945) applies when only sign-in or basic profile scopes are requested; those requests do not require the account to be listed as a test user and are not subject to the seven-day authorization limit.
+
+Google branding verification/publication and the real Android Google-sign-in → school-connection test remain pending. An earlier provisional `0.2.2` APK passed the historical three-setting configuration check and matched the `0.2.1` signing certificate. The current accounts preview includes those public Google/Supabase settings and has the same signature, but does not satisfy the expanded full-release gate described above. It has not been published.
 
 ## Apple sign-in and existing iOS accounts
 
