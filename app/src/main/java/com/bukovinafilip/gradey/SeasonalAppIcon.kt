@@ -3,6 +3,7 @@ package com.bukovinafilip.gradey
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutManager
 
 /**
  * Switches between the regular and Christmas launcher icons via `<activity-alias>` components
@@ -26,8 +27,9 @@ internal object SeasonalAppIcon {
             defaultState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
         val christmasEnabled = christmasState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 
-        if (isChristmas && christmasEnabled && !defaultEnabled) return
-        if (!isChristmas && defaultEnabled && !christmasEnabled) return
+        if (!shouldSwitch(isChristmas, defaultEnabled, christmasEnabled) {
+            context.getSystemService(ShortcutManager::class.java)?.pinnedShortcuts?.isEmpty() == true
+        }) return
 
         val enable = if (isChristmas) christmasComponent else defaultComponent
         val disable = if (isChristmas) defaultComponent else christmasComponent
@@ -45,4 +47,12 @@ internal object SeasonalAppIcon {
             )
         }
     }
+
+    internal fun shouldSwitch(
+        isChristmas: Boolean,
+        defaultEnabled: Boolean,
+        christmasEnabled: Boolean,
+        noPinnedShortcuts: () -> Boolean,
+    ): Boolean = (defaultEnabled == isChristmas || christmasEnabled != isChristmas) &&
+        runCatching(noPinnedShortcuts).getOrDefault(false)
 }
