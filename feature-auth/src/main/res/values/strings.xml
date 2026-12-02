@@ -5,7 +5,7 @@
     <string name="auth_gradey_id_f6019">Gradey ID</string>
     <string name="auth_keep_your_linked_school_accounts_and_school_information_togeth_d8e41">Keep your linked school accounts and school information together.</string>
     <string name="auth_signing_in_3819f">Signing in…</string>
-    <string name="auth_this_build_only_supports_demo_data_to_connect_your_own_school__4f094">This build only supports demo data. To connect your own school account, install a version with live sign-in enabled.</string>
+    <string name="auth_google_sign_in_unavailable">Google sign-in isn’t available in this build.</string>
     <string name="auth_use_demo_data_7c3ca">Use demo data</string>
     <string name="auth_continue_with_apple">Sign in with Apple</string>
     <string name="auth_existing_apple_account">Already use Gradey on iPhone? Sign in with Apple to open the same account, including when you used Hide My Email.</string>

@@ -43,4 +43,6 @@
     <string name="privacy_update_dance_detail">když připojíš kurz v tš vavruška, tvoje zařízení jednou pošle heslo ke kurzu na vavruska.info, aby kurz našlo. kurz a jeho soukromý odkaz na kalendář se uloží do šifrovaného úložiště tohoto zařízení. lekce, příspěvky z nástěnky a začátky prodeje vstupenek se ukládají v zařízení a připomínky prodeje vstupenek se plánují přímo v něm. nic o tvém kurzu se neposílá do Gradey. odpojením se všechno smaže.</string>
     <string name="privacy_update_subtitle">zásady nově popisují rozvrhy kamarádů, taneční a domácí úkoly ze školy. než budeš pokračovat, přečti si, co se změnilo.</string>
     <string name="app_vavruska_error_missing_password">zadej heslo z kartičky kurzu</string>
+    <string name="app_error_google_no_account">mrkni, jestli máš v nastavení androidu přidaný účet google, a zkus to znova.</string>
+    <string name="app_error_google_sign_in">přihlášení přes google nevyšlo. zkus to znova.</string>
 </resources>

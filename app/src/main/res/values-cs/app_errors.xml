@@ -53,6 +53,8 @@
     <string name="app_error_auth_callback_invalid">Odpověď přihlášení se nepodařilo ověřit. Začni přihlášení znovu.</string>
     <string name="app_error_auth_request_expired">Požadavek na přihlášení vypršel. Začni přihlášení znovu.</string>
     <string name="app_error_auth_cancelled">Přihlášení bylo zrušeno.</string>
+    <string name="app_error_google_no_account">Zkontroluj, jestli máš v nastavení Androidu přidaný účet Google, a zkus to znovu.</string>
+    <string name="app_error_google_sign_in">Přihlášení přes Google se nezdařilo. Zkus to znovu.</string>
     <string name="app_error_browser_unavailable">Pro přihlášení přes Apple nainstaluj nebo zapni prohlížeč.</string>
     <string name="app_notification_settings">nastavení oznámení</string>
     <string name="app_refresh_failed">Nepodařilo se obnovit: %1$s. Kde je to možné, zobrazují se uložená data. Zkontroluj připojení a zkus to znovu.</string>

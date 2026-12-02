@@ -43,4 +43,6 @@
     <string name="privacy_update_dance_detail">if you connect a tš vavruška course, your device sends the course password to vavruska.info once to find your course. the course and its private calendar link are kept in this device\'s encrypted storage. lessons, notice-board posts and ticket-sale dates are cached on the device, and ticket-sale reminders are scheduled locally. nothing about your course is sent to Gradey. disconnecting removes all of it.</string>
     <string name="privacy_update_subtitle">the policy now covers friends\' timetables, dance classes and homework from your school. please read what changed before you continue.</string>
     <string name="app_vavruska_error_missing_password">enter the password from your course card</string>
+    <string name="app_error_google_no_account">make sure you’ve added a google account in android settings, then try again.</string>
+    <string name="app_error_google_sign_in">couldn’t sign in with google. try again.</string>
 </resources>

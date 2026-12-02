@@ -582,8 +582,7 @@ private fun GradeyApp(
                             googleLoading = true
                             try { val identity = googleIdentity(context); model.signIn(identity.idToken, identity.displayName) }
                             catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                            catch (_: androidx.credentials.exceptions.GetCredentialCancellationException) { }
-                            catch (e: Exception) { model.showError(safeError(e, context)) }
+                            catch (e: Exception) { model.showError(resources.getString(googleSignInErrorResource(e))) }
                             finally { googleLoading = false }
                         }
                     },

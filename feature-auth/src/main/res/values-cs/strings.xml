@@ -5,7 +5,7 @@
     <string name="auth_gradey_id_f6019">Gradey ID</string>
     <string name="auth_keep_your_linked_school_accounts_and_school_information_togeth_d8e41">Měj propojené školní účty a informace ze školy na jednom místě.</string>
     <string name="auth_signing_in_3819f">Přihlašuji…</string>
-    <string name="auth_this_build_only_supports_demo_data_to_connect_your_own_school__4f094">Tato verze podporuje pouze ukázková data. Pro připojení vlastního školního účtu nainstaluj verzi s povoleným přihlášením.</string>
+    <string name="auth_google_sign_in_unavailable">Přihlášení přes Google není v této verzi dostupné.</string>
     <string name="auth_use_demo_data_7c3ca">Vyzkoušet ukázková data</string>
     <string name="auth_continue_with_apple">Přihlásit se přes Apple</string>
     <string name="auth_existing_apple_account">Používáš Gradey na iPhonu? Přihlas se přes Apple a otevři stejný účet, i pokud používáš funkci Skrýt můj e-mail.</string>

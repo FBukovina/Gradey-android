@@ -10,11 +10,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.bukovinafilip.gradey.domain.AccountFailureReason
 import com.bukovinafilip.gradey.domain.SchoolLoginStep
 import com.bukovinafilip.gradey.feature.auth.GradeyIdLoginScreen
 import com.bukovinafilip.gradey.feature.login.SchoolLoginScreen
 import com.bukovinafilip.gradey.feature.login.SchoolVerificationScreen
 import com.bukovinafilip.gradey.feature.support.SupportHelpDialog
+import com.bukovinafilip.gradey.network.SupabaseApiException
 import com.bukovinafilip.gradey.ui.GradeyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -27,6 +29,37 @@ import com.bukovinafilip.gradey.feature.support.R as SupportR
 class PreLoginHelpTest {
     @get:Rule val compose = createComposeRule()
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+
+    @Test fun unconfiguredGoogleSignInExplainsWhyItIsDisabledEvenWithGuestAccess() {
+        compose.setContent {
+            GradeyTheme {
+                GradeyIdLoginScreen(
+                    isLoading = false, isConfigured = false, onGoogleSignIn = {},
+                    onTestingBypass = {}, onContinueWithoutAccount = {}, modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("continueWithGoogle").assertIsNotEnabled()
+        compose.onNodeWithText(text(AuthR.string.auth_google_sign_in_unavailable)).assertIsDisplayed()
+        compose.onNodeWithTag("continueWithoutId").performScrollTo().assertIsEnabled()
+    }
+
+    @Test fun gradeyIdLoginShowsSupabaseFailureAndAllowsAnotherAttempt() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val failure = SupabaseApiException(503, AccountFailureReason.SERVICE_UNAVAILABLE)
+        compose.setContent {
+            GradeyTheme {
+                GradeyIdLoginScreen(
+                    isLoading = false, onGoogleSignIn = {}, onTestingBypass = {},
+                    errorMessage = safeError(failure, context), modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        compose.onNodeWithText(text(R.string.app_error_service_unavailable)).assertIsDisplayed()
+        compose.onNodeWithTag("continueWithGoogle").assertIsEnabled()
+    }
 
     @Test fun allSignInStagesOfferHelpWithoutSubmittingOrStartingContact() {
         var stage by mutableStateOf(0)
