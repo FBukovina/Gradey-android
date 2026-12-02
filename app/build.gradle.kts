@@ -19,8 +19,8 @@ android {
         applicationId = "com.bukovinafilip.gradey"
         minSdk = 26
         targetSdk = 36
-        versionCode = providers.gradleProperty("gradey.versionCode").orElse("10").get().toInt()
-        versionName = providers.gradleProperty("gradey.versionName").orElse("0.7").get()
+        versionCode = providers.gradleProperty("gradey.versionCode").orElse("11").get().toInt()
+        versionName = providers.gradleProperty("gradey.versionName").orElse("0.8").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["intercomRegionResource"] = "@integer/intercom_server_region_$intercomRegion"
 
