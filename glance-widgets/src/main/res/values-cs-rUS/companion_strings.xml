@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_name">příští hodina</string>
+    <string name="widget_description">mrkni, jaká hodina právě běží nebo tě čeká.</string>
+    <string name="widget_preview_subject">matematika</string>
+    <string name="widget_preview_detail">10:50–11:35 · Učebna 201</string>
     <string name="widget_next">další</string>
     <string name="widget_lesson">hodina</string>
     <string name="widget_canceled">zrušeno</string>
