@@ -53,6 +53,8 @@
     <string name="app_error_auth_callback_invalid">This sign-in response could not be verified. Start sign-in again.</string>
     <string name="app_error_auth_request_expired">This sign-in request expired. Start sign-in again.</string>
     <string name="app_error_auth_cancelled">Sign-in was cancelled.</string>
+    <string name="app_error_google_no_account">Check that a Google account is added in Android settings, then try again.</string>
+    <string name="app_error_google_sign_in">Couldn’t sign in with Google. Please try again.</string>
     <string name="app_error_browser_unavailable">Install or enable a browser to sign in with Apple.</string>
     <string name="app_notification_settings">notification settings</string>
     <string name="app_refresh_failed">Could not refresh %1$s. Showing saved data where available. Check your connection and retry.</string>

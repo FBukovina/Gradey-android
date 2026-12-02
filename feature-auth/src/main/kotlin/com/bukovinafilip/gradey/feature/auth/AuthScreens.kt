@@ -84,14 +84,11 @@ fun GradeyIdLoginScreen(
                 stringResource(R.string.auth_continue_with_google_ccc5b), onGoogleSignIn,
                 Modifier.testTag("continueWithGoogle"), enabled = !isLoading && isConfigured,
             )
+            if (!isConfigured) InlineNotice(stringResource(R.string.auth_google_sign_in_unavailable))
             if (appleSignInAvailable && onAppleSignIn != null) {
                 AppleSignInButton(stringResource(R.string.auth_continue_with_apple), onAppleSignIn, Modifier.testTag("continueWithApple"), enabled = !isLoading)
                 Text(stringResource(R.string.auth_existing_apple_account), Modifier.padding(horizontal = GradeySpacing.xs), style = GradeyType.caption, color = secondary)
             }
-            if (!isConfigured && !appleSignInAvailable && onContinueWithoutAccount == null) Text(
-                stringResource(R.string.auth_this_build_only_supports_demo_data_to_connect_your_own_school__4f094),
-                Modifier.padding(horizontal = GradeySpacing.xs), style = GradeyType.caption, color = secondary,
-            )
         }
         if (isLoading) SigningIn()
         errorMessage?.let { InlineNotice(it) }

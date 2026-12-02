@@ -4,7 +4,7 @@
 
 Use JDK 21 for local builds. The checked-in Gradle and Android plugin versions were verified with JDK 21.
 
-Provide these settings through untracked local Gradle properties or CI configuration:
+Provide these settings through `~/.gradle/gradle.properties` or CI Gradle properties (such as `-P` flags). The build does not read these settings from `local.properties`:
 
 - `gradey.supabaseUrl`
 - `gradey.supabaseAnonKey`
@@ -15,7 +15,7 @@ Provide these settings through untracked local Gradle properties or CI configura
 
 Keep downloaded credential files and Google client secrets outside Git. Public project and OAuth client identifiers are documented below; the Google client secret belongs only in the hosted Supabase provider settings, never in the Android build.
 
-When Supabase values are blank, the default Gradey ID graph uses mock repositories. **Use demo data** explicitly selects that graph. In the current source, **Continue without Gradey ID** uses a separate real local provider graph even without cloud configuration; it cannot use Gradey cloud history, alerts or AI. This guest support was added after the published 0.2.1 preview.
+Google sign-in requires `gradey.supabaseUrl`, `gradey.supabaseAnonKey`, and `gradey.googleWebClientId` at build time. If any are blank, the login screen explains why the Google button is disabled. When Supabase values are blank, the default Gradey ID graph uses mock repositories. **Use demo data** explicitly selects that graph. In the current source, **Continue without Gradey ID** uses a separate real local provider graph even without cloud configuration; it cannot use Gradey cloud history, alerts or AI. This guest support was added after the published 0.2.1 preview.
 
 ## Current local parity previews — 29 September 2026
 

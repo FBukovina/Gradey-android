@@ -28,6 +28,21 @@ class PreLoginHelpTest {
     @get:Rule val compose = createComposeRule()
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
+    @Test fun unconfiguredGoogleSignInExplainsWhyItIsDisabledEvenWithGuestAccess() {
+        compose.setContent {
+            GradeyTheme {
+                GradeyIdLoginScreen(
+                    isLoading = false, isConfigured = false, onGoogleSignIn = {},
+                    onTestingBypass = {}, onContinueWithoutAccount = {}, modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("continueWithGoogle").assertIsNotEnabled()
+        compose.onNodeWithText(text(AuthR.string.auth_google_sign_in_unavailable)).assertIsDisplayed()
+        compose.onNodeWithTag("continueWithoutId").performScrollTo().assertIsEnabled()
+    }
+
     @Test fun allSignInStagesOfferHelpWithoutSubmittingOrStartingContact() {
         var stage by mutableStateOf(0)
         var helpVisible by mutableStateOf(false)

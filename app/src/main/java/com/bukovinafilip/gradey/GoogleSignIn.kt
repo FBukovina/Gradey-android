@@ -4,28 +4,32 @@ import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
+import com.bukovinafilip.gradey.domain.AccountFailureException
+import com.bukovinafilip.gradey.domain.AccountFailureReason
+import com.bukovinafilip.gradey.domain.UserFacingFailure
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 
 suspend fun googleIdentity(context: Context): GoogleIdTokenCredential {
-    check(BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()) {
-        "Google sign-in is not configured in this build. You can explore Gradey with demo data."
+    if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()) {
+        throw AccountFailureException(AccountFailureReason.NOT_CONFIGURED)
     }
     val option = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID).build()
-    val result = try {
-        CredentialManager.create(context).getCredential(
-            context = context,
-            request = GetCredentialRequest.Builder().addCredentialOption(option).build(),
-        ).credential
-    } catch (error: NoCredentialException) {
-        throw IllegalStateException(
-            "Google couldn’t provide a sign-in account. Check that a Google account is added in Android settings, then try again.",
-            error,
-        )
-    }
-    check(result is CustomCredential && result.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-        "Google did not return a sign-in token. Please try again."
+    val result = CredentialManager.create(context).getCredential(
+        context = context,
+        request = GetCredentialRequest.Builder().addCredentialOption(option).build(),
+    ).credential
+    if (result !is CustomCredential || result.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+        throw AccountFailureException(AccountFailureReason.IDENTITY_TOKEN_MISSING)
     }
     return GoogleIdTokenCredential.createFrom(result.data)
+}
+
+internal fun googleSignInErrorResource(error: Exception): Int = when (error) {
+    is GetCredentialCancellationException -> R.string.app_error_auth_cancelled
+    is NoCredentialException -> R.string.app_error_google_no_account
+    is UserFacingFailure -> error.failureReason.localizedResource()
+    else -> R.string.app_error_google_sign_in
 }
