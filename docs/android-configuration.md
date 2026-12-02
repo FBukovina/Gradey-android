@@ -56,16 +56,19 @@ Set `gradey.googleWebClientId` to the Google **web OAuth client ID** used as the
 
 The hosted **Google** provider has the web client ID first and the Android client ID second, with the matching web client secret saved in Supabase. Nonce-check skipping and email-less sign-in are both disabled. Apple provider settings were preserved. Editing local `supabase/config.toml` does not change these hosted settings. The web client's authorized redirect URI is `https://ieonvnfzkbyybbkfxupq.supabase.co/auth/v1/callback`. See [Supabase's Google sign-in setup](https://supabase.com/docs/guides/auth/social-login/auth-google).
 
-For the existing direct APK distribution, use:
+For the direct APK distribution, use:
 
 - Supabase project: `ieonvnfzkbyybbkfxupq`
 - Web OAuth client ID: `148928645189-7k5evpr73n6sr20ip6pdglfvsckb3qvt.apps.googleusercontent.com`
-- Android OAuth client ID: `148928645189-pq5gl59knq4u53spqnv51eg87min1a7f.apps.googleusercontent.com`
+- Android OAuth client ID documented for the original signing key: `148928645189-pq5gl59knq4u53spqnv51eg87min1a7f.apps.googleusercontent.com`
 - Web OAuth redirect: `https://ieonvnfzkbyybbkfxupq.supabase.co/auth/v1/callback`
 - Android package: `com.bukovinafilip.gradey`
-- Android signing SHA-1: `E0:5F:31:E0:C2:49:86:8B:C4:DB:32:F8:F0:4A:9E:07:BC:74:9F:04`
+- Android signing SHA-1 for 0.2.1 through 0.6: `E0:5F:31:E0:C2:49:86:8B:C4:DB:32:F8:F0:4A:9E:07:BC:74:9F:04`
+- Android signing SHA-1 for 0.7: `D4:21:13:B0:B9:49:05:EF:48:FE:91:65:B8:D1:7C:2D:8C:5D:92:56`
 
-This fingerprint was verified against the published `0.2.1` APK. Preserve that signing key for compatible direct updates; a separately signed Play distribution needs its own Android OAuth registration.
+The published 0.7 APK uses a new signing certificate even though it still uses the same web OAuth client ID. In the Gradey Google Cloud project, verify that an Android OAuth client lists `com.bukovinafilip.gradey` and the 0.7 SHA-1; the old signing registration does not cover it. Keep the 0.7 signing key for compatible future direct updates. A separately signed Play distribution needs its own Android OAuth registration.
+
+If Google sign-in stops after account selection, check Supabase Auth logs at the time of the attempt. A request with an invalid test token can check that the endpoint responds, but it fails validation before any auth database write and cannot rule out a read-only database or quota restriction.
 
 Google's data-access configuration contains only `openid`, `userinfo.email` and `userinfo.profile`, with no sensitive or restricted scopes. Read-only checks on 27 September confirmed that `/auth/v1/settings` reports both Google and Apple enabled. The unauthenticated `/auth/v1/authorize?provider=google` endpoint returned HTTP 302 to Google's authorization endpoint with the configured web client, exact Supabase callback and default `email profile` scopes. The redirect was not followed and no user sign-in was performed by that check.
 

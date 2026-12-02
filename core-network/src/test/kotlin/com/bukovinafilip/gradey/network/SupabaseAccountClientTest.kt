@@ -7,6 +7,7 @@ import com.bukovinafilip.gradey.model.StoredSession
 import com.bukovinafilip.gradey.model.SchoolProvider
 import com.bukovinafilip.gradey.model.EduPageSessionData
 import com.bukovinafilip.gradey.model.BakalariCredentials
+import com.bukovinafilip.gradey.domain.AccountFailureReason
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -208,6 +209,26 @@ class SupabaseAccountClientTest {
         assertEquals("sb_publishable_public", request.getHeader("apikey"))
         assertNull(request.getHeader("Authorization"))
     }
+
+    @Test fun googleTokenExchangeFailuresSurfaceWithoutSavingASession() = runTest {
+        var sessionWrites = 0
+        val repository = SupabaseGradeyAuthRepository(config, sessionStore = { sessionWrites++ }, sessionLoader = { null })
+
+        for ((status, reason) in listOf(400 to AccountFailureReason.REQUEST_REJECTED, 503 to AccountFailureReason.SERVICE_UNAVAILABLE)) {
+            server.enqueue(MockResponse().setResponseCode(status).setBody("""{"error_description":"provider diagnostic"}"""))
+            try {
+                repository.signInWithGoogle("google-id-token")
+                fail("Token exchange failure must surface")
+            } catch (error: SupabaseApiException) {
+                assertEquals(status, error.statusCode)
+                assertEquals(reason, error.failureReason)
+                assertFalse(error.message.orEmpty().contains("provider diagnostic"))
+            }
+            assertEquals("/auth/v1/token?grant_type=id_token", server.takeRequest().path)
+        }
+        assertEquals(0, sessionWrites)
+    }
+
     @Test fun reconnectKeepsIDAndUsesSelectedStudentIdentityWithoutUploadingPasswords() = runTest {
         server.enqueue(MockResponse().setBody("""{"id":"school-1","provider":"eduPage","displayName":"Student"}"""))
         val session = StoredSession("cookie", "", "Cookie", Long.MAX_VALUE, "https://school.edupage.org/", SchoolProvider.EDU_PAGE,
