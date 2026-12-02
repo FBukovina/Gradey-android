@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="72" android:viewportHeight="72">
+    <group android:translateX="24" android:translateY="24">
+        <path android:fillColor="@color/ic_shortcut_foreground" android:pathData="M11,5h2v6h6v2h-6v6h-2v-6H5v-2h6z" />
+    </group>
+</vector>

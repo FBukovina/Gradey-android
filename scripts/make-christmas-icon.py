@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Paints Gradey Android's Christmas launcher icons from the regular mipmap icons.
+"""Paints Gradey Android's legacy Christmas launcher icons from the regular mipmaps.
+
+Adaptive icons share a transparent foreground and define their own backgrounds.
 
 Matches iOS `Scripts/make-christmas-icon.py`: every green background pixel is
 repainted on a light-to-deep red gradient using its saturation, while keeping
@@ -19,7 +21,6 @@ RES = ROOT / "app" / "src" / "main" / "res"
 DENSITIES = ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
 VARIANTS = (
     ("ic_launcher.png", "ic_launcher_christmas.png"),
-    ("ic_launcher_foreground.png", "ic_launcher_christmas_foreground.png"),
     ("ic_launcher_round.png", "ic_launcher_christmas_round.png"),
 )
 
