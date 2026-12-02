@@ -11,6 +11,7 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
 import kotlinx.serialization.json.Json
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
@@ -91,7 +92,16 @@ private fun NextLessonWidgetContent(context: Context, selection: NextLessonWidge
 
 @Composable
 private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidgetSelection) {
-    val spacious = androidx.glance.LocalSize.current.height >= 120.dp
+    val height = androidx.glance.LocalSize.current.height
+    val spacious = height >= 120.dp
+    val tall = height >= 160.dp
+    val titleSize = if (spacious) 22.sp else 18.sp
+    val inset = R.dimen.widget_background_radius
+    val verticalInset = when {
+        tall -> inset
+        spacious -> R.dimen.widget_medium_vertical_inset
+        else -> R.dimen.widget_compact_vertical_inset
+    }
     val colors = GlanceTheme.colors
     val dynamic = Build.VERSION.SDK_INT >= 31
     fun fallbackColor(id: Int) = ColorProvider(Color(context.getColor(id)))
@@ -105,8 +115,8 @@ private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidge
             .appWidgetBackground()
             .clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse("gradey://timetable")).setPackage(context.packageName)))
             .background(background)
-            .cornerRadius(R.dimen.widget_background_radius)
-            .padding(horizontal = if (spacious) 20.dp else 16.dp, vertical = if (spacious) 16.dp else 8.dp),
+            .cornerRadius(inset)
+            .padding(horizontal = inset, vertical = verticalInset),
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
         when (selection) {
@@ -121,32 +131,32 @@ private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidge
                 }
                 Text(listOfNotNull(label, change).joinToString(" · "), maxLines = 1,
                     modifier = GlanceModifier.background(statusBackground).cornerRadius(R.dimen.widget_inner_radius)
-                        .padding(horizontal = 8.dp, vertical = if (spacious) 4.dp else 1.dp),
+                        .padding(horizontal = 8.dp, vertical = if (spacious) 2.dp else 1.dp),
                     style = TextStyle(color = statusText, fontWeight = FontWeight.Medium, fontSize = 11.sp))
-                Spacer(GlanceModifier.height(if (spacious) 8.dp else 2.dp))
+                Spacer(GlanceModifier.height(if (spacious) 4.dp else 2.dp))
                 Text(selection.lesson.subjectName?.takeIf(String::isNotBlank) ?: selection.lesson.subjectAbbrev?.takeIf(String::isNotBlank) ?: context.getString(R.string.widget_lesson),
-                    maxLines = if (spacious) 2 else 1, style = TextStyle(color = heading, fontWeight = FontWeight.Medium, fontSize = if (spacious) 21.sp else 17.sp), modifier = GlanceModifier.fillMaxWidth())
+                    maxLines = if (tall) 2 else 1, style = TextStyle(color = heading, fontWeight = FontWeight.Medium, fontSize = titleSize), modifier = GlanceModifier.fillMaxWidth())
                 if (spacious) selection.lesson.teacher?.takeIf(String::isNotBlank)?.let {
-                    Text(it, maxLines = 1, style = TextStyle(color = secondary, fontSize = 13.sp))
+                    Text(it, maxLines = 1, style = TextStyle(color = secondary, fontSize = 14.sp))
                 }
                 val zone = ZoneId.of("Europe/Prague")
                 val date = java.time.Instant.ofEpochMilli(selection.lesson.dayStartEpochMillis).atZone(zone).toLocalDate()
                 val datePrefix = date.takeIf { it != LocalDate.now(zone) }?.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", context.resources.configuration.locales[0]))
                 Text(listOfNotNull(datePrefix, selection.lesson.timeRange?.takeIf(String::isNotBlank), selection.lesson.room?.takeIf(String::isNotBlank)?.let { context.getString(R.string.widget_room, it) }).joinToString(" · "),
-                    maxLines = if (spacious) 2 else 1, style = TextStyle(color = secondary, fontSize = if (spacious) 13.sp else 12.sp))
+                    maxLines = if (spacious) 1 else 2, style = TextStyle(color = secondary, fontSize = 14.sp))
             }
-            NextLessonWidgetSelection.NoSnapshot -> EmptyWidget(context.getString(R.string.widget_open_gradey), context.getString(R.string.widget_load_timetable), spacious, heading, secondary)
-            NextLessonWidgetSelection.NoLessons -> EmptyWidget(context.getString(R.string.widget_no_lessons), context.getString(R.string.widget_saved_week), spacious, heading, secondary)
-            NextLessonWidgetSelection.Stale -> EmptyWidget(context.getString(R.string.widget_refresh_timetable), context.getString(R.string.widget_stale_detail), spacious, heading, secondary)
+            NextLessonWidgetSelection.NoSnapshot -> EmptyWidget(context.getString(R.string.widget_open_gradey), context.getString(R.string.widget_load_timetable), titleSize, spacious, heading, secondary)
+            NextLessonWidgetSelection.NoLessons -> EmptyWidget(context.getString(R.string.widget_no_lessons), context.getString(R.string.widget_saved_week), titleSize, spacious, heading, secondary)
+            NextLessonWidgetSelection.Stale -> EmptyWidget(context.getString(R.string.widget_refresh_timetable), context.getString(R.string.widget_stale_detail), titleSize, spacious, heading, secondary)
         }
     }
 }
 
 @Composable
-private fun EmptyWidget(title: String, subtitle: String, spacious: Boolean, heading: ColorProvider, secondary: ColorProvider) {
-    Text(title, maxLines = 1, style = TextStyle(color = heading, fontWeight = FontWeight.Medium, fontSize = if (spacious) 21.sp else 17.sp))
+private fun EmptyWidget(title: String, subtitle: String, titleSize: TextUnit, spacious: Boolean, heading: ColorProvider, secondary: ColorProvider) {
+    Text(title, maxLines = 1, style = TextStyle(color = heading, fontWeight = FontWeight.Medium, fontSize = titleSize))
     Spacer(GlanceModifier.height(4.dp))
-    Text(subtitle, maxLines = if (spacious) 3 else 2, style = TextStyle(color = secondary, fontSize = if (spacious) 13.sp else 12.sp))
+    Text(subtitle, maxLines = if (spacious) 3 else 2, style = TextStyle(color = secondary, fontSize = 14.sp))
 }
 
 private fun localizedWidgetContext(context: Context): Context {

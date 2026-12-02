@@ -3,6 +3,7 @@
     android:initialLayout="@layout/next_lesson_widget_loading"
     android:minWidth="180dp"
     android:minHeight="80dp"
+    android:previewImage="@drawable/next_lesson_widget_preview_fallback"
     android:previewLayout="@layout/next_lesson_widget_preview"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="3"
