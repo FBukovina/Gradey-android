@@ -1,23 +1,35 @@
 package com.bukovinafilip.gradey.widgets
 
+import android.app.LocaleManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
+import android.os.LocaleList
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
 import kotlinx.serialization.json.Json
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
+import androidx.glance.currentState
+import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -29,7 +41,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.bukovinafilip.gradey.domain.NextLessonSelector
-import com.bukovinafilip.gradey.model.NextLessonWidgetLesson
+import com.bukovinafilip.gradey.model.AppLanguage
 import com.bukovinafilip.gradey.model.NextLessonWidgetSelection
 import com.bukovinafilip.gradey.model.NextLessonWidgetSnapshot
 import java.time.LocalDate
@@ -37,6 +49,11 @@ import java.time.ZoneId
 
 class NextLessonWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = NextLessonWidget()
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_LOCALE_CHANGED) WidgetRefreshWorker.requestRefresh(context)
+        else super.onReceive(context, intent)
+    }
 }
 
 class NextLessonWidget : GlanceAppWidget() {
@@ -46,23 +63,61 @@ class NextLessonWidget : GlanceAppWidget() {
         androidx.compose.ui.unit.DpSize(300.dp, 160.dp),
     ))
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val localized = localizedWidgetContext(context)
-        provideContent { NextLessonWidgetContent(localized, NextLessonSelector.select(WidgetSnapshotStore.load(context))) }
+        provideContent {
+            key(currentState(refreshRevision)) {
+                NextLessonWidgetContent(localizedWidgetContext(context), NextLessonSelector.select(WidgetSnapshotStore.load(context)))
+            }
+        }
+    }
+
+    internal companion object {
+        private val refreshRevision = longPreferencesKey("refresh_revision")
+
+        suspend fun refresh(context: Context) {
+            val widget = NextLessonWidget()
+            for (id in GlanceAppWidgetManager(context).getGlanceIds(NextLessonWidget::class.java)) {
+                updateAppWidgetState(context, id) { it[refreshRevision] = (it[refreshRevision] ?: 0L) + 1 }
+                widget.update(context, id)
+            }
+        }
     }
 }
 
-private val WidgetBackground = androidx.glance.color.ColorProvider(Color(0xFFEAF8F3), Color(0xFF102721))
-private val WidgetHeading = androidx.glance.color.ColorProvider(Color(0xFF031F1B), Color(0xFFE6F6EF))
-private val WidgetSecondary = androidx.glance.color.ColorProvider(Color(0xFF24534B), Color(0xFFB3CDC3))
-private val WidgetAccent = androidx.glance.color.ColorProvider(Color(0xFF137C68), Color(0xFF6BDCC3))
-
 @Composable
 private fun NextLessonWidgetContent(context: Context, selection: NextLessonWidgetSelection) {
-    val spacious = androidx.glance.LocalSize.current.height >= 120.dp
+    GlanceTheme {
+        NextLessonWidgetSurface(context, selection)
+    }
+}
+
+@Composable
+private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidgetSelection) {
+    val height = androidx.glance.LocalSize.current.height
+    val spacious = height >= 120.dp
+    val tall = height >= 160.dp
+    val titleSize = if (spacious) 22.sp else 18.sp
+    val inset = R.dimen.widget_background_radius
+    val verticalInset = when {
+        tall -> inset
+        spacious -> R.dimen.widget_medium_vertical_inset
+        else -> R.dimen.widget_compact_vertical_inset
+    }
+    val colors = GlanceTheme.colors
+    val dynamic = Build.VERSION.SDK_INT >= 31
+    fun fallbackColor(id: Int) = ColorProvider(Color(context.getColor(id)))
+    val background = if (dynamic) colors.widgetBackground else fallbackColor(R.color.widget_surface)
+    val heading = if (dynamic) colors.onSurface else fallbackColor(R.color.widget_on_surface)
+    val secondary = if (dynamic) colors.secondary else fallbackColor(R.color.widget_detail)
+    val statusBackground = if (dynamic) colors.primaryContainer else fallbackColor(R.color.widget_status)
+    val statusText = if (dynamic) colors.onPrimaryContainer else fallbackColor(R.color.widget_on_status)
     Column(
         modifier = GlanceModifier.fillMaxSize()
+            .appWidgetBackground()
             .clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse("gradey://timetable")).setPackage(context.packageName)))
-            .background(WidgetBackground).cornerRadius(16.dp).padding(if (spacious) 16.dp else 10.dp),
+            .background(background)
+            .cornerRadius(inset)
+            .padding(horizontal = inset, vertical = verticalInset),
+        verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
         when (selection) {
             is NextLessonWidgetSelection.Lesson -> {
@@ -75,38 +130,47 @@ private fun NextLessonWidgetContent(context: Context, selection: NextLessonWidge
                     com.bukovinafilip.gradey.model.NextLessonWidgetChangeKind.ADDED -> context.getString(R.string.widget_added)
                 }
                 Text(listOfNotNull(label, change).joinToString(" · "), maxLines = 1,
-                    style = TextStyle(color = WidgetAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp))
-                Spacer(GlanceModifier.height(if (spacious) 6.dp else 2.dp))
+                    modifier = GlanceModifier.background(statusBackground).cornerRadius(R.dimen.widget_inner_radius)
+                        .padding(horizontal = 8.dp, vertical = if (spacious) 2.dp else 1.dp),
+                    style = TextStyle(color = statusText, fontWeight = FontWeight.Medium, fontSize = 11.sp))
+                Spacer(GlanceModifier.height(if (spacious) 4.dp else 2.dp))
                 Text(selection.lesson.subjectName?.takeIf(String::isNotBlank) ?: selection.lesson.subjectAbbrev?.takeIf(String::isNotBlank) ?: context.getString(R.string.widget_lesson),
-                    maxLines = if (spacious) 2 else 1, style = TextStyle(color = WidgetHeading, fontWeight = FontWeight.Bold, fontSize = if (spacious) 19.sp else 16.sp), modifier = GlanceModifier.fillMaxWidth())
+                    maxLines = if (tall) 2 else 1, style = TextStyle(color = heading, fontWeight = FontWeight.Medium, fontSize = titleSize), modifier = GlanceModifier.fillMaxWidth())
                 if (spacious) selection.lesson.teacher?.takeIf(String::isNotBlank)?.let {
-                    Text(it, maxLines = 1, style = TextStyle(color = WidgetSecondary, fontSize = 12.sp))
+                    Text(it, maxLines = 1, style = TextStyle(color = secondary, fontSize = 14.sp))
                 }
                 val zone = ZoneId.of("Europe/Prague")
                 val date = java.time.Instant.ofEpochMilli(selection.lesson.dayStartEpochMillis).atZone(zone).toLocalDate()
                 val datePrefix = date.takeIf { it != LocalDate.now(zone) }?.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", context.resources.configuration.locales[0]))
                 Text(listOfNotNull(datePrefix, selection.lesson.timeRange?.takeIf(String::isNotBlank), selection.lesson.room?.takeIf(String::isNotBlank)?.let { context.getString(R.string.widget_room, it) }).joinToString(" · "),
-                    maxLines = if (spacious) 2 else 1, style = TextStyle(color = WidgetSecondary, fontSize = 12.sp))
+                    maxLines = if (spacious) 1 else 2, style = TextStyle(color = secondary, fontSize = 14.sp))
             }
-            NextLessonWidgetSelection.NoSnapshot -> EmptyWidget(context.getString(R.string.widget_open_gradey), context.getString(R.string.widget_load_timetable), spacious)
-            NextLessonWidgetSelection.NoLessons -> EmptyWidget(context.getString(R.string.widget_no_lessons), context.getString(R.string.widget_saved_week), spacious)
-            NextLessonWidgetSelection.Stale -> EmptyWidget(context.getString(R.string.widget_refresh_timetable), context.getString(R.string.widget_stale_detail), spacious)
+            NextLessonWidgetSelection.NoSnapshot -> EmptyWidget(context.getString(R.string.widget_open_gradey), context.getString(R.string.widget_load_timetable), titleSize, spacious, heading, secondary)
+            NextLessonWidgetSelection.NoLessons -> EmptyWidget(context.getString(R.string.widget_no_lessons), context.getString(R.string.widget_saved_week), titleSize, spacious, heading, secondary)
+            NextLessonWidgetSelection.Stale -> EmptyWidget(context.getString(R.string.widget_refresh_timetable), context.getString(R.string.widget_stale_detail), titleSize, spacious, heading, secondary)
         }
     }
 }
 
 @Composable
-private fun EmptyWidget(title: String, subtitle: String, spacious: Boolean) {
-    Text(title, maxLines = 1, style = TextStyle(color = WidgetHeading, fontWeight = FontWeight.Bold, fontSize = if (spacious) 19.sp else 16.sp))
+private fun EmptyWidget(title: String, subtitle: String, titleSize: TextUnit, spacious: Boolean, heading: ColorProvider, secondary: ColorProvider) {
+    Text(title, maxLines = 1, style = TextStyle(color = heading, fontWeight = FontWeight.Medium, fontSize = titleSize))
     Spacer(GlanceModifier.height(4.dp))
-    Text(subtitle, maxLines = if (spacious) 3 else 2, style = TextStyle(color = WidgetSecondary, fontSize = 12.sp))
+    Text(subtitle, maxLines = if (spacious) 3 else 2, style = TextStyle(color = secondary, fontSize = 14.sp))
 }
 
 private fun localizedWidgetContext(context: Context): Context {
-    if (android.os.Build.VERSION.SDK_INT >= 33) return context
-    val tag = com.bukovinafilip.gradey.model.AppLanguage.fromStorage(context.getSharedPreferences("gradey-app-preferences", 0).getString("language", null)).languageTag ?: return context
-    return context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply {
-        setLocales(android.os.LocaleList.forLanguageTags(tag))
+    val locales = if (Build.VERSION.SDK_INT >= 33) {
+        val manager = context.getSystemService(LocaleManager::class.java)
+        manager.applicationLocales.takeUnless { it.isEmpty } ?: manager.systemLocales
+    } else {
+        val tag = AppLanguage.fromStorage(
+            context.getSharedPreferences("gradey-app-preferences", 0).getString("language", null),
+        ).languageTag ?: return context
+        LocaleList.forLanguageTags(tag)
+    }
+    return context.createConfigurationContext(Configuration(context.resources.configuration).apply {
+        setLocales(locales)
     })
 }
 
@@ -118,7 +182,7 @@ object WidgetSnapshotStore {
         val prefs = context.getSharedPreferences("gradey-widget", 0)
         if (snapshot == null) prefs.edit().clear().commit()
         else prefs.edit().putString("snapshot", json.encodeToString(NextLessonWidgetSnapshot.serializer(), snapshot)).commit()
-        NextLessonWidget().updateAll(context)
+        NextLessonWidget.refresh(context)
         scheduleWidgetRefresh(context)
     }
 }

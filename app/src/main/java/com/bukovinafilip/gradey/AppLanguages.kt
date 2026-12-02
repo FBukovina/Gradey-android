@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import com.bukovinafilip.gradey.model.AppLanguage
+import com.bukovinafilip.gradey.widgets.WidgetRefreshWorker
 import java.util.Locale
 
 internal object AppLanguages {
@@ -23,7 +24,10 @@ internal object AppLanguages {
         activity.getSharedPreferences("gradey-app-preferences", 0).edit().putString("language", language.storageValue).apply()
         if (Build.VERSION.SDK_INT >= 33) {
             activity.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(language.languageTag.orEmpty())
-        } else activity.recreate()
+        } else {
+            WidgetRefreshWorker.requestRefresh(activity)
+            activity.recreate()
+        }
     }
 
     // ComponentActivity on older Android versions needs a localized base context.

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_name">Příští hodina</string>
+    <string name="widget_description">Aktuální nebo příští hodina na první pohled.</string>
+    <string name="widget_preview_subject">Matematika</string>
+    <string name="widget_preview_detail">10:50–11:35 · Učebna 201</string>
     <string name="widget_now">Právě teď</string>
     <string name="widget_next">Další</string>
     <string name="widget_room">Učebna %1$s</string>

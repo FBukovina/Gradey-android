@@ -1,7 +1,6 @@
 package com.bukovinafilip.gradey.widgets
 
 import android.content.Context
-import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -12,9 +11,15 @@ import java.util.concurrent.TimeUnit
 
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        NextLessonWidget().updateAll(applicationContext)
+        NextLessonWidget.refresh(applicationContext)
         scheduleWidgetRefresh(applicationContext)
         return Result.success()
+    }
+
+    companion object {
+        fun requestRefresh(context: Context) {
+            WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
+        }
     }
 }
 

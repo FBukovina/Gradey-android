@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_name">next lesson</string>
+    <string name="widget_description">see what class is on now or up next.</string>
+    <string name="widget_preview_subject">mathematics</string>
+    <string name="widget_preview_detail">10:50–11:35 · Room 201</string>
     <string name="widget_next">next</string>
     <string name="widget_lesson">lesson</string>
     <string name="widget_canceled">canceled</string>
