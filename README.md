@@ -32,10 +32,8 @@ Existing direct installations can open **App updates → Check for updates**. Up
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-Build output for every module is redirected outside the checkout to `~/Library/Caches/GradeyAndroid-build/<module>/` by the root Gradle configuration.
-
-Phone APK: `~/Library/Caches/GradeyAndroid-build/app/outputs/apk/debug/app-debug.apk`.
-Watch APK: `~/Library/Caches/GradeyAndroid-build/wear/outputs/apk/debug/wear-debug.apk`.
+Phone APK: `app/build/outputs/apk/debug/app-debug.apk`.
+Watch APK: `wear/build/outputs/apk/debug/wear-debug.apk`.
 
 The phone and watch use the same package and signing identity for the Wear Data Layer. Install each APK on its respective device.
 
