@@ -1,4 +1,6 @@
 <resources>
     <color name="gradey_window_background">#FFF2F2F7</color>
     <color name="gradey_window_accent">#FF17A185</color>
+    <color name="ic_shortcut_background">#FFEEF1F8</color>
+    <color name="ic_shortcut_foreground">#FF405CCE</color>
 </resources>
