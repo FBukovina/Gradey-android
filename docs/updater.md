@@ -29,12 +29,12 @@ Phone and Wear OS currently share a package name for Wear Data Layer communicati
 
    ```bash
    python3 scripts/create-update-manifest.py \
-     --apk "$HOME/Library/Caches/GradeyAndroid-build/app/outputs/apk/release/app-release.apk" \
+     --apk app/build/outputs/apk/release/app-release.apk \
      --apk-url https://github.com/FBukovina/Gradey-android/releases/download/v0.6/gradey-0.6.apk \
      --output artifacts/0.6/gradey-update.json
    ```
 
-   The root Gradle build redirects outputs to `~/Library/Caches/GradeyAndroid-build`; replace the APK path if you have copied or signed the output elsewhere. An unsigned release output must be signed before generating the manifest. Add `--notes-file path/to/release-notes.txt` for optional plain-text notes and `--android-sdk /path/to/Android/sdk` if the SDK is outside the standard locations. The script uses `apkanalyzer manifest print`, or `aapt2 dump badging` when apkanalyzer is unavailable, to read the actual APK. It computes the SHA-256 and byte size from that file and rejects Wear or foreign-package APKs. It does not sign or upload the APK.
+   The APK path above is the default build output; replace it if you have copied or signed the output elsewhere. An unsigned release output must be signed before generating the manifest. Add `--notes-file path/to/release-notes.txt` for optional plain-text notes and `--android-sdk /path/to/Android/sdk` if the SDK is outside the standard locations. The script uses `apkanalyzer manifest print`, or `aapt2 dump badging` when apkanalyzer is unavailable, to read the actual APK. It computes the SHA-256 and byte size from that file and rejects Wear or foreign-package APKs. It does not sign or upload the APK.
 
 4. Attach the exact APK as `gradey-0.6.apk` and the generated manifest as `gradey-update.json` to the same GitHub release. Keep it a draft while assembling the assets, then publish it as the latest stable release. Drafts and prereleases are excluded by the updater. The app requires the manifest's APK URL and size to match the release's actual asset. The stable distribution label makes the preview discoverable by the updater; it does not establish production readiness.
 5. Check from an older installation made with the same signing key, complete the Android installation confirmation, and verify the new version and existing data.

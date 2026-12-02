@@ -7,7 +7,7 @@ Native Kotlin/Compose port of Gradey for iOS. The iOS app is the reference for b
 - `core-model`, `core-domain` (pure Kotlin), `core-network`, `core-data`, `core-ui` (design system), `feature-*`, `app`.
 - The iOS source is not in this repo. Ask for a checkout of `FBukovina/Gradely` when porting a feature.
 - Features do not depend on each other. `app` wires them: screens take plain data and callbacks, and shared pieces are passed in as composable slots.
-- Build output goes to `~/Library/Caches/GradeyAndroid-build`, not the repo.
+- Build output goes to each module's `build/` directory (e.g. `app/build/outputs/apk/...`), as usual.
 
 ## Checks before a commit
 

@@ -11,13 +11,6 @@ plugins {
     alias(libs.plugins.google.services) apply false
 }
 
-val localBuildRoot = File(System.getProperty("user.home"), "Library/Caches/GradeyAndroid-build")
-
-allprojects {
-    val projectBuildPath = if (path == ":") "root" else path.removePrefix(":").replace(':', '/')
-    layout.buildDirectory.set(localBuildRoot.resolve(projectBuildPath))
-}
-
 // Every Compose module shares one stability configuration, and can write compiler reports with
 // -Pgradey.composeReports=true (build/compose-reports) to audit skippability.
 val composeStability = layout.projectDirectory.file("compose-stability.conf")
@@ -35,5 +28,5 @@ subprojects {
 }
 
 tasks.register<Delete>("clean") {
-    delete(localBuildRoot)
+    delete(allprojects.map { it.layout.buildDirectory })
 }
