@@ -2,6 +2,8 @@
 
 Native Kotlin companion to [Gradey](https://github.com/FBukovina/Gradely), with Jetpack Compose, phone widgets and Wear OS.
 
+Version 0.8.1 fixes the Next Lesson widget skipping morning lessons that start before 10:00. See [the 0.8.1 release notes](docs/releases/0.8.1.md).
+
 Version 0.8 fixes cropped launcher icons, keeps pinned shortcuts in place when the season changes, and gives the Next Lesson widget a Material You design. See [the 0.8 release notes](docs/releases/0.8.md).
 
 Version 0.6 adds the rest of what Gradey 2.8.1 has on iPhone: homework, Komens messages, friends' timetables, the TŠ Vavruška dance class and the lessons behind each day of absence. See [the 0.6 release notes](docs/releases/0.6.md) for what changed and what was verified.

@@ -16,7 +16,7 @@ Phone and Wear OS currently share a package name for Wear Data Layer communicati
 
 ## Prepare a direct APK release
 
-1. Increase the phone app's `versionCode` and `versionName` in `app/build.gradle.kts`, or set the `gradey.versionCode` and `gradey.versionName` Gradle properties for the build. The checked-in version is 0.8 with code 11; choose a higher code for the next update. Version codes must increase for every published phone update.
+1. Increase the phone app's `versionCode` and `versionName` in `app/build.gradle.kts`, or set the `gradey.versionCode` and `gradey.versionName` Gradle properties for the build. The checked-in version is 0.8.1 with code 12; choose a higher code for the next update. Version codes must increase for every published phone update.
 2. Build a signed standalone phone APK. Use the signing key from the published 0.7 APK via the `gradey.signing.*` Gradle properties; a different key cannot update an existing installation. Do not rely on the default local debug keystore:
 
    ```bash
@@ -25,18 +25,18 @@ Phone and Wear OS currently share a package name for Wear Data Layer communicati
    ```
 
    `gradey.directPreview=true` accepts a build with Gradey ID accounts only; `gradey.allowDemoRelease=true` builds one with demo data only. After changing screens, regenerate the baseline profile on a connected device or emulator with `./gradlew :app:generateReleaseBaselineProfile -Pgradey.allowDemoRelease=true` and commit the result.
-3. Choose the GitHub release tag and the final APK asset filename. Generate the manifest from the exact signed APK that will be uploaded. For example, for version `0.8`:
+3. Choose the GitHub release tag and the final APK asset filename. Generate the manifest from the exact signed APK that will be uploaded. For example, for version `0.8.1`:
 
    ```bash
    python3 scripts/create-update-manifest.py \
      --apk "$HOME/Library/Caches/GradeyAndroid-build/app/outputs/apk/release/app-release.apk" \
-     --apk-url https://github.com/FBukovina/Gradey-android/releases/download/v0.8/gradey-0.8.apk \
-     --output artifacts/0.8/gradey-update.json
+     --apk-url https://github.com/FBukovina/Gradey-android/releases/download/v0.8.1/gradey-0.8.1.apk \
+     --output artifacts/0.8.1/gradey-update.json
    ```
 
    The root Gradle build redirects outputs to `~/Library/Caches/GradeyAndroid-build`; replace the APK path if you have copied or signed the output elsewhere. An unsigned release output must be signed before generating the manifest. Add `--notes-file path/to/release-notes.txt` for optional plain-text notes and `--android-sdk /path/to/Android/sdk` if the SDK is outside the standard locations. The script uses `apkanalyzer manifest print`, or `aapt2 dump badging` when apkanalyzer is unavailable, to read the actual APK. It computes the SHA-256 and byte size from that file and rejects Wear or foreign-package APKs. It does not sign or upload the APK.
 
-4. Attach the exact APK as `gradey-0.8.apk` and the generated manifest as `gradey-update.json` to the same GitHub release. Keep it a draft while assembling the assets, then publish it as the latest stable release. Drafts and prereleases are excluded by the updater. The app requires the manifest's APK URL and size to match the release's actual asset. The stable distribution label makes the preview discoverable by the updater; it does not establish production readiness.
+4. Attach the exact APK as `gradey-0.8.1.apk` and the generated manifest as `gradey-update.json` to the same GitHub release. Keep it a draft while assembling the assets, then publish it as the latest stable release. Drafts and prereleases are excluded by the updater. The app requires the manifest's APK URL and size to match the release's actual asset. The stable distribution label makes the preview discoverable by the updater; it does not establish production readiness.
 5. Check from an older installation made with the same signing key, complete the Android installation confirmation, and verify the new version and existing data.
 
 Do not modify an APK after generating its manifest. Regenerate the manifest if the APK is rebuilt or signed again. The GitHub API is accessed without a token; rate limits and network errors are shown as retryable errors. The app accepts initial asset URLs only from this repository, and download redirects only from the allowed GitHub release-storage hosts over HTTPS.
@@ -46,11 +46,11 @@ Do not modify an APK after generating its manifest. Regenerate the manifest if t
 ```json
 {
   "target": "phone",
-  "versionCode": 11,
-  "versionName": "0.8",
+  "versionCode": 12,
+  "versionName": "0.8.1",
   "packageName": "com.bukovinafilip.gradey",
   "minSdk": 26,
-  "apkUrl": "https://github.com/FBukovina/Gradey-android/releases/download/v0.8/gradey-0.8.apk",
+  "apkUrl": "https://github.com/FBukovina/Gradey-android/releases/download/v0.8.1/gradey-0.8.1.apk",
   "sha256": "<64 hexadecimal characters generated from the APK>",
   "sizeBytes": 42000000,
   "releaseNotes": "Optional plain-text changes shown before installation."
