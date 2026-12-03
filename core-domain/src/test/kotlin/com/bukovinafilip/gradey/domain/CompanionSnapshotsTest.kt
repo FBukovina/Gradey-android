@@ -58,4 +58,17 @@ class CompanionSnapshotsTest {
         assertThat(payload.timetable!!.days.single().isToday).isTrue()
     }
 
+    @Test fun singleDigitHoursKeepTheirStartSoTheFirstMorningLessonIsNext() {
+        val week = DemoData.timetableFor("2026-09-21")
+        val original = week.days.first { it.lessons.isNotEmpty() }
+        val first = original.lessons.first().copy(id = "first", hour = TimetableHour("1", "1", "8:00", "8:45"))
+        val later = original.lessons.first().copy(id = "later", hour = TimetableHour("4", "4", "10:50", "11:35"))
+        val day = original.copy(date = "2026-09-21", lessons = listOf(first, later))
+        val now = LocalDate.parse("2026-09-21").atTime(6, 49).atZone(ZoneId.of("Europe/Prague")).toInstant().toEpochMilli()
+        val widget = CompanionSnapshots.widget(week.copy(days = listOf(day)), now)
+        assertThat(widget.lessons.first().endEpochMillis!! - widget.lessons.first().startEpochMillis!!).isEqualTo(45 * 60_000L)
+        val selection = NextLessonSelector.select(widget, now) as NextLessonWidgetSelection.Lesson
+        assertThat(selection.lesson.id).isEqualTo("first")
+        assertThat(selection.timing).isEqualTo(NextLessonWidgetTiming.UPCOMING)
+    }
 }

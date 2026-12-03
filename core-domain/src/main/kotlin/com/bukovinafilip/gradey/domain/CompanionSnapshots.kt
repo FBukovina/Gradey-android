@@ -2,7 +2,6 @@ package com.bukovinafilip.gradey.domain
 
 import com.bukovinafilip.gradey.model.*
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 
 object CompanionSnapshots {
@@ -10,11 +9,11 @@ object CompanionSnapshots {
         NextLessonWidgetSnapshot(now, week.days.flatMap { day ->
             val date = runCatching { LocalDate.parse(day.date?.take(10)) }.getOrNull() ?: return@flatMap emptyList()
             day.lessons.filter { it.changeKind != LessonChangeKind.CANCELED }.map { lesson ->
-                fun time(value: String) = runCatching { date.atTime(LocalTime.parse(value)).atZone(zone).toInstant().toEpochMilli() }.getOrNull()
+                fun time(value: String, on: LocalDate = date) = PersonalPlanner.parseTime(value)?.let { on.atTime(it).atZone(zone).toInstant().toEpochMilli() }
                 val start = time(lesson.hour.beginTime)
                 val rawEnd = time(lesson.hour.endTime)
                 val end = if (start != null && rawEnd != null && rawEnd < start) {
-                    runCatching { date.plusDays(1).atTime(LocalTime.parse(lesson.hour.endTime)).atZone(zone).toInstant().toEpochMilli() }.getOrNull()
+                    time(lesson.hour.endTime, date.plusDays(1))
                 } else rawEnd
                 NextLessonWidgetLesson(
                     id = lesson.id, dayStartEpochMillis = date.atStartOfDay(zone).toInstant().toEpochMilli(),
