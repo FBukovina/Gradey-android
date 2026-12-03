@@ -134,6 +134,9 @@ private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidge
                     selection.lesson.teacher?.takeIf(String::isNotBlank)?.let {
                         Text(it, maxLines = 1, style = TextStyle(color = secondary, fontSize = 11.sp))
                     }
+                    selection.lesson.room?.takeIf(String::isNotBlank)?.let {
+                        Text(it, maxLines = 1, style = TextStyle(color = secondary, fontSize = 11.sp))
+                    }
                     return@Column
                 }
                 val label = context.getString(if (selection.timing == com.bukovinafilip.gradey.model.NextLessonWidgetTiming.CURRENT) R.string.widget_now else R.string.widget_next)
