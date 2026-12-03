@@ -186,4 +186,44 @@
     <string name="settings_dance_disconnect_confirm">odpojit</string>
     <string name="settings_show_dance">taneční TŠ Vavruška</string>
     <string name="settings_show_dance_message">ukaž lekce, prodlouženou a ples v dnes a v rozvrhu</string>
+
+    <!-- Linked Devices (Gradey for Web) -->
+    <string name="settings_destination_linked_devices_title">propojený zařízení</string>
+    <plurals name="settings_overview_linked_devices_count">
+        <item quantity="one">%1$d jede</item>
+        <item quantity="few">%1$d jedou</item>
+        <item quantity="many">%1$d aktivního</item>
+        <item quantity="other">%1$d jede</item>
+    </plurals>
+    <string name="settings_linked_devices_guest_message">přihlas se ke Gradey ID, ať si propojíš Gradey pro Web na kompu a pohlídáš aktivní prohlížeče.</string>
+    <string name="settings_linked_devices_heading">gradey na kompu</string>
+    <string name="settings_linked_devices_instructions">otevři na kompu Gradey pro Web a pípni QR kód na obrazovce.</string>
+    <string name="settings_linked_devices_link_action">propojit zařízení</string>
+    <string name="settings_linked_devices_missing_school">nejdřív si připoj školu, než propojíš prohlížeč.</string>
+    <string name="settings_linked_devices_active_section">webový relace</string>
+    <string name="settings_linked_devices_empty_title">žádný propojený prohlížeče</string>
+    <string name="settings_linked_devices_empty_message">jak se přihlásíš do Gradey pro Web, aktivní prohlížeče uvidíš tady.</string>
+    <string name="settings_linked_devices_first_login">poprvý</string>
+    <string name="settings_linked_devices_last_active">naposled</string>
+    <string name="settings_linked_devices_revoke_button">odhlásit</string>
+    <string name="settings_linked_devices_revoke_title">odhlásit tenhle prohlížeč?</string>
+    <string name="settings_linked_devices_revoke_message">%1$s hned přijde o přístup ke tvejm školním datům.</string>
+    <string name="settings_linked_devices_revoke_confirm">odhlásit zařízení</string>
+    <string name="settings_linked_devices_revoke_all_action">odhlásit ze všech webovejch relací</string>
+    <string name="settings_linked_devices_revoke_all_title">odhlásit ze všech prohlížečů?</string>
+    <string name="settings_linked_devices_revoke_all_message">všechny propojený prohlížeče na kompu se hned odhlásí z Gradey pro Web.</string>
+    <string name="settings_linked_devices_revoke_all_confirm">odhlásit vše</string>
+    <string name="settings_linked_devices_confirm_title">propojit prohlížeč</string>
+    <string name="settings_linked_devices_confirm_browser">prohlížeč</string>
+    <string name="settings_linked_devices_confirm_os">systém</string>
+    <string name="settings_linked_devices_confirm_account">školní účet</string>
+    <string name="settings_linked_devices_confirm_security_note">školní heslo zůstává v tomhle mobilu. prohlížeč tu můžeš kdykoli vykopnout.</string>
+    <string name="settings_linked_devices_confirm_approve">propojit zařízení</string>
+    <string name="settings_linked_devices_scanner_hint">namiř foťák na QR kód v Gradey pro Web</string>
+    <string name="settings_linked_devices_scanner_requesting">ptám se na foťák…</string>
+    <string name="settings_linked_devices_scanner_denied_title">chce to přístup k foťáku</string>
+    <string name="settings_linked_devices_scanner_denied_message">povol v nastavení foťák na QR kód Gradey pro Web, nebo sem dole hoď párovací odkaz.</string>
+    <string name="settings_linked_devices_scanner_invalid_qr">tenhle QR kód není platnej přihlašovací kód do Gradey.</string>
+    <string name="settings_linked_devices_manual_toggle">vložit párovací odkaz ručně</string>
+    <string name="settings_linked_devices_manual_submit">pokračovat</string>
 </resources>

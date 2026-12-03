@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -56,6 +58,7 @@ import com.bukovinafilip.gradey.model.GradeyAccount
 import com.bukovinafilip.gradey.model.Friend
 import com.bukovinafilip.gradey.model.LinkedCanteenAccount
 import com.bukovinafilip.gradey.model.LinkedSchoolAccount
+import com.bukovinafilip.gradey.model.LinkedWebDevice
 import com.bukovinafilip.gradey.model.NotificationPreferences
 import com.bukovinafilip.gradey.model.SchoolStudentProfile
 import com.bukovinafilip.gradey.model.StravaCZStoredSession
@@ -80,6 +83,7 @@ import com.bukovinafilip.gradey.ui.gradeyColors
 /** Overview destinations of the Settings hub, mirroring iOS `SettingsDestination`. */
 enum class SettingsDestination(val icon: String) {
     ACCOUNT(HugeIcons.User),
+    LINKED_DEVICES(HugeIcons.LaptopPhoneSync),
     CONNECTED_SERVICES(HugeIcons.Link04),
     NOTIFICATIONS(HugeIcons.Notification01),
     PRIVACY_DATA(HugeIcons.SecurityLock),
@@ -91,6 +95,7 @@ enum class SettingsDestination(val icon: String) {
 private enum class SettingsPage(val destination: SettingsDestination?, val depth: Int) {
     OVERVIEW(null, 0),
     ACCOUNT(SettingsDestination.ACCOUNT, 1),
+    LINKED_DEVICES(SettingsDestination.LINKED_DEVICES, 1),
     CONNECTED(SettingsDestination.CONNECTED_SERVICES, 1),
     NOTIFICATIONS(SettingsDestination.NOTIFICATIONS, 1),
     PRIVACY(SettingsDestination.PRIVACY_DATA, 1),
@@ -109,6 +114,7 @@ private enum class SettingsPage(val destination: SettingsDestination?, val depth
 private val SettingsDestination.tag: String
     get() = when (this) {
         SettingsDestination.ACCOUNT -> "settingsDestination-account"
+        SettingsDestination.LINKED_DEVICES -> "settingsDestination-linkedDevices"
         SettingsDestination.CONNECTED_SERVICES -> "settingsDestination-connectedServices"
         SettingsDestination.NOTIFICATIONS -> "settingsDestination-notifications"
         SettingsDestination.PRIVACY_DATA -> "settingsDestination-privacyData"
@@ -120,6 +126,7 @@ private val SettingsDestination.tag: String
 private fun SettingsDestination.title(): String = stringResource(
     when (this) {
         SettingsDestination.ACCOUNT -> R.string.settings_destination_account_title
+        SettingsDestination.LINKED_DEVICES -> R.string.settings_destination_linked_devices_title
         SettingsDestination.CONNECTED_SERVICES -> R.string.settings_destination_connected_title
         SettingsDestination.NOTIFICATIONS -> R.string.settings_destination_notifications_title
         SettingsDestination.PRIVACY_DATA -> R.string.settings_destination_privacy_title
@@ -195,11 +202,13 @@ fun AccountScreen(
     onClose: (() -> Unit)? = null,
     onOpenSupport: (() -> Unit)? = null,
     initialDestination: SettingsDestination? = null,
+    onInitialDestinationHandled: () -> Unit = {},
     friends: List<Friend> = emptyList(),
     onAddFriend: (() -> Unit)? = null,
     onRenameFriend: (Friend, String) -> Unit = { _, _ -> },
     onRemoveFriend: (Friend) -> Unit = {},
     dance: SettingsDance? = null,
+    linkedDevices: SettingsLinkedDevices? = null,
 ) {
     var page by rememberSaveable { mutableStateOf(SettingsPage.of(initialDestination)) }
     var focusName by rememberSaveable { mutableStateOf(false) }
@@ -209,9 +218,23 @@ fun AccountScreen(
     var friendName by remember { mutableStateOf("") }
     var removingFriend by remember { mutableStateOf<Friend?>(null) }
     var disconnectingDance by remember { mutableStateOf(false) }
+    var revokingWebDevice by remember { mutableStateOf<LinkedWebDevice?>(null) }
+    var revokingAllWebDevices by remember { mutableStateOf(false) }
+    var qrScannerOpen by rememberSaveable { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf(AccountConfirmation.NONE) }
     var quietTimeEdit by remember { mutableStateOf(QuietTimeEdit.NONE) }
     var pickingStudent by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(initialDestination) {
+        if (initialDestination != null) {
+            page = SettingsPage.of(initialDestination)
+            onInitialDestinationHandled()
+        }
+    }
+    LaunchedEffect(page, isGuest) {
+        if (page == SettingsPage.LINKED_DEVICES && !isGuest) {
+            linkedDevices?.onRefresh?.invoke()
+        }
+    }
     BackHandler(enabled = page != SettingsPage.OVERVIEW) { page = page.parent }
 
     val systemLanguageCode = LocalConfiguration.current.locales[0].language
@@ -242,8 +265,18 @@ fun AccountScreen(
                 },
                 account = account, isGuest = isGuest, isDemo = isDemo, isLoading = isLoading, errorMessage = errorMessage, onRetry = onRetry,
                 localSchoolName = localSchoolName, schools = schools, canteenAccounts = canteenAccounts, hasCanteenSession = canteenSession != null,
-                preferences = preferences, languageLabel = languageLabel,
+                preferences = preferences, languageLabel = languageLabel, linkedDevices = linkedDevices,
             )
+            SettingsPage.LINKED_DEVICES -> SettingsDetailPage(SettingsDestination.LINKED_DEVICES.title(), back, isLoading, errorMessage, onRetry) {
+                linkedDevicesPage(
+                    isGuest = isGuest,
+                    onGuestSignIn = onGuestSignIn,
+                    linkedDevices = linkedDevices ?: SettingsLinkedDevices(),
+                    onOpenScanner = { qrScannerOpen = true },
+                    onRequestRevoke = { revokingWebDevice = it },
+                    onRequestRevokeAll = { revokingAllWebDevices = true },
+                )
+            }
             SettingsPage.ACCOUNT -> SettingsDetailPage(SettingsDestination.ACCOUNT.title(), back, isLoading, errorMessage, onRetry) {
                 accountPage(
                     account = account, isGuest = isGuest, isDemo = isDemo, isLoading = isLoading, liveSignInAvailable = liveSignInAvailable,
@@ -334,6 +367,40 @@ fun AccountScreen(
         onDismiss = { disconnectingDance = false }, confirmLabel = stringResource(R.string.settings_dance_disconnect_confirm), destructive = true,
         onConfirm = { disconnectingDance = false; dance.onDisconnect() }, dismissLabel = stringResource(R.string.settings_cancel),
     )
+    revokingWebDevice?.let { device ->
+        GradeyDialog(
+            title = stringResource(R.string.settings_linked_devices_revoke_title),
+            text = stringResource(R.string.settings_linked_devices_revoke_message, device.browserAndDeviceTitle),
+            onDismiss = { revokingWebDevice = null },
+            confirmLabel = stringResource(R.string.settings_linked_devices_revoke_confirm),
+            destructive = true,
+            onConfirm = { revokingWebDevice = null; linkedDevices?.onRevoke?.invoke(device) },
+            dismissLabel = stringResource(R.string.settings_cancel),
+        )
+    }
+    if (revokingAllWebDevices && linkedDevices != null) GradeyDialog(
+        title = stringResource(R.string.settings_linked_devices_revoke_all_title),
+        text = stringResource(R.string.settings_linked_devices_revoke_all_message),
+        onDismiss = { revokingAllWebDevices = false },
+        confirmLabel = stringResource(R.string.settings_linked_devices_revoke_all_confirm),
+        destructive = true,
+        onConfirm = { revokingAllWebDevices = false; linkedDevices.onRevokeAll() },
+        dismissLabel = stringResource(R.string.settings_cancel),
+    )
+    if (qrScannerOpen && linkedDevices != null) QRDeviceScannerSheet(
+        onScan = linkedDevices.onScanCode,
+        onDismiss = { qrScannerOpen = false },
+    )
+    linkedDevices?.pendingApproval?.let { approval ->
+        LinkWebDeviceConfirmationSheet(
+            approval = approval,
+            schoolSummary = linkedDevices.schoolSummary,
+            isApproving = linkedDevices.approving,
+            errorMessage = linkedDevices.error,
+            onApprove = linkedDevices.onApprovePending,
+            onCancel = linkedDevices.onCancelPending,
+        )
+    }
     val dismissConfirmation = { confirmation = AccountConfirmation.NONE }
     when (confirmation) {
         AccountConfirmation.NONE -> Unit
@@ -397,6 +464,7 @@ private fun SettingsOverview(
     hasCanteenSession: Boolean,
     preferences: NotificationPreferences,
     languageLabel: String,
+    linkedDevices: SettingsLinkedDevices? = null,
 ) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val services = remember(isGuest, schools, canteenAccounts, hasCanteenSession) {
@@ -446,6 +514,14 @@ private fun SettingsOverview(
             if (errorMessage != null) item(key = "error", contentType = "error") { SettingsErrorNotice(errorMessage, isLoading, onRetry) }
             item(key = "services", contentType = "group") {
                 SettingsGroup {
+                    if (linkedDevices != null) {
+                        val activeWebCount = if (isGuest) 0 else linkedDevices.devices.size
+                        val webSubtitle = if (activeWebCount > 0) {
+                            pluralStringResource(R.plurals.settings_overview_linked_devices_count, activeWebCount, activeWebCount)
+                        } else null
+                        DestinationRow(SettingsDestination.LINKED_DEVICES, onSelect, subtitle = webSubtitle)
+                        SettingsRowDivider()
+                    }
                     DestinationRow(SettingsDestination.CONNECTED_SERVICES, onSelect, subtitle = servicesSubtitle, status = servicesStatus)
                     SettingsRowDivider()
                     DestinationRow(SettingsDestination.NOTIFICATIONS, onSelect, subtitle = notificationsSubtitle)

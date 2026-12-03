@@ -212,7 +212,7 @@ private data class ActivatedAccountResponse(
 
 /** Shared cloud payload used by the iOS app. Local-only metadata and school passwords stay on device. */
 @Serializable
-private data class SchoolSecretPayload(
+internal data class SchoolSecretPayload(
     val provider: SchoolProvider,
     val baseURL: String,
     val accessToken: String,
@@ -222,6 +222,7 @@ private data class SchoolSecretPayload(
     val expiresAtEpochMillis: Long? = null,
     val eduPage: CloudEduPageSession? = null,
     val pollingSessionEstablishedAt: String? = null,
+    val webSessionEstablishedAt: String? = null,
 ) {
     fun toSession() = StoredSession(
         accessToken = accessToken,
@@ -248,7 +249,7 @@ private data class SchoolSecretPayload(
 }
 
 @Serializable
-private data class CloudEduPageSession(
+internal data class CloudEduPageSession(
     val sessionID: String,
     val username: String,
     val gsecHash: String,

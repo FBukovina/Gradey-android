@@ -4,7 +4,10 @@ import androidx.compose.runtime.Immutable
 import com.bukovinafilip.gradey.model.AppLanguage
 import com.bukovinafilip.gradey.model.LinkedCanteenAccount
 import com.bukovinafilip.gradey.model.LinkedSchoolAccount
+import com.bukovinafilip.gradey.model.LinkedWebDevice
 import com.bukovinafilip.gradey.model.NotificationPreferences
+import com.bukovinafilip.gradey.model.WebPairingChallengePreview
+import com.bukovinafilip.gradey.model.WebPairingPayload
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
@@ -133,4 +136,33 @@ data class SettingsDance(
     val onOpen: () -> Unit = {},
     val onDisconnect: () -> Unit = {},
     val onTicketAlertsChange: (Boolean) -> Unit = {},
+)
+
+@Immutable
+data class PendingWebDeviceApproval(
+    val payload: WebPairingPayload,
+    val preview: WebPairingChallengePreview,
+)
+
+/**
+ * Linked web browsers (`Settings → Linked Devices`, mirroring iOS `LinkedDevicesViewModel`).
+ */
+data class SettingsLinkedDevices(
+    val devices: List<LinkedWebDevice> = emptyList(),
+    val loading: Boolean = false,
+    val inspectingQr: Boolean = false,
+    val approving: Boolean = false,
+    val revokingIDs: Set<String> = emptySet(),
+    val revokingAll: Boolean = false,
+    val pendingApproval: PendingWebDeviceApproval? = null,
+    val error: String? = null,
+    val hasSchoolSession: Boolean = false,
+    val schoolSummary: String? = null,
+    val onRefresh: () -> Unit = {},
+    val onScanCode: suspend (String) -> Boolean = { false },
+    val onApprovePending: () -> Unit = {},
+    val onCancelPending: () -> Unit = {},
+    val onRevoke: (LinkedWebDevice) -> Unit = {},
+    val onRevokeAll: () -> Unit = {},
+    val onDismissError: () -> Unit = {},
 )
