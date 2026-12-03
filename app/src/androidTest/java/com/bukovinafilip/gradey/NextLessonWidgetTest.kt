@@ -2,10 +2,12 @@ package com.bukovinafilip.gradey
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.graphics.drawable.VectorDrawable
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -43,7 +45,7 @@ class NextLessonWidgetTest {
         }
     }
 
-    @Test fun narrowOneRowWidgetUsesAbbreviationsAndKeepsTime() = runBlocking {
+    @Test fun narrowOneRowWidgetUsesShortTimeAndIconsForLessonDetails() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val oldSnapshot = WidgetSnapshotStore.load(context)
@@ -51,12 +53,12 @@ class NextLessonWidgetTest {
         val zone = ZoneId.of("Europe/Prague")
         val lesson = NextLessonWidgetLesson(
             id = "next",
-            dayStartEpochMillis = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli(),
+            dayStartEpochMillis = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(),
             startEpochMillis = now + 60_000L,
             endEpochMillis = now + 3_600_000L,
             subjectName = "Mathematics and statistics",
             subjectAbbrev = "M",
-            timeRange = "08:00–08:45",
+            timeRange = "08:00-08:45",
             room = "12",
             teacher = "JN",
         )
@@ -66,16 +68,19 @@ class NextLessonWidgetTest {
             val views = NextLessonWidget().compose(context, size = DpSize(165.dp, 95.dp))
             instrumentation.runOnMainSync {
                 val root = views.apply(context, FrameLayout(context))
-                assertEquals(listOf("M", "08:00–08:45", "12 · JN"), root.labels().toList())
+                val details = root.descendants().toList()
+                assertEquals(listOf("M", "8:00–8:45", "12", "JN"), details.filterIsInstance<TextView>().map { it.text.toString() })
+                assertEquals(2, details.filterIsInstance<ImageView>().count { it.drawable is VectorDrawable })
             }
         } finally {
             WidgetSnapshotStore.save(context, oldSnapshot)
         }
     }
 
-    private fun View.labels(): Sequence<String> = when (this) {
-        is TextView -> sequenceOf(text.toString())
-        is ViewGroup -> (0 until childCount).asSequence().flatMap { getChildAt(it).labels() }
-        else -> emptySequence()
+    private fun View.descendants(): Sequence<View> = sequence {
+        yield(this@descendants)
+        if (this@descendants is ViewGroup) {
+            for (index in 0 until childCount) yieldAll(getChildAt(index).descendants())
+        }
     }
 }

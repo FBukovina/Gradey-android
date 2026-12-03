@@ -17,9 +17,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -33,11 +36,14 @@ import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
+import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -139,16 +145,20 @@ private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidge
                     val room = selection.lesson.room?.takeIf(String::isNotBlank)
                     val detailStyle = TextStyle(color = secondary, fontSize = 11.sp)
                     if (hybrid) {
-                        val dateAndTime = listOfNotNull(
-                            lessonDatePrefix(context, selection.lesson.dayStartEpochMillis),
-                            selection.lesson.timeRange?.takeIf(String::isNotBlank),
-                        )
-                        if (dateAndTime.isNotEmpty()) Text(dateAndTime.joinToString(" · "), maxLines = 1, style = detailStyle)
-                        val roomAndTeacher = listOfNotNull(room, teacher)
-                        if (roomAndTeacher.isNotEmpty()) Text(roomAndTeacher.joinToString(" · "), maxLines = 1, style = detailStyle)
+                        selection.lesson.timeRange?.takeIf(String::isNotBlank)?.let {
+                            Text(shortWidgetTimeRange(it), maxLines = 1, style = detailStyle)
+                        }
+                        if (room != null || teacher != null) {
+                            Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
+                                room?.let { WidgetDetail(it, R.drawable.widget_ic_door, secondary, detailStyle) }
+                                if (room != null && teacher != null) Spacer(GlanceModifier.width(8.dp))
+                                teacher?.let { WidgetDetail(it, R.drawable.widget_ic_person, secondary, detailStyle) }
+                            }
+                        }
                     } else {
-                        teacher?.let { Text(it, maxLines = 1, style = detailStyle) }
-                        room?.let { Text(it, maxLines = 1, style = detailStyle) }
+                        val showIcons = width >= 60.dp
+                        teacher?.let { WidgetDetail(it, R.drawable.widget_ic_person.takeIf { showIcons }, secondary, detailStyle) }
+                        room?.let { WidgetDetail(it, R.drawable.widget_ic_door.takeIf { showIcons }, secondary, detailStyle) }
                     }
                     return@Column
                 }
@@ -180,6 +190,23 @@ private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidge
         }
     }
 }
+
+@Composable
+private fun WidgetDetail(text: String, icon: Int?, color: ColorProvider, style: TextStyle) {
+    Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
+        if (icon != null) {
+            Image(ImageProvider(icon), contentDescription = null, modifier = GlanceModifier.size(12.dp), colorFilter = ColorFilter.tint(color))
+            Spacer(GlanceModifier.width(3.dp))
+        }
+        Text(text, maxLines = 1, style = style)
+    }
+}
+
+private fun shortWidgetTimeRange(range: String): String =
+    range.split('-', '–').joinToString("–") { part ->
+        val time = part.trim()
+        if (time.length == 5 && time.startsWith('0') && time[2] == ':') time.drop(1) else time
+    }
 
 private fun lessonDatePrefix(context: Context, dayStartEpochMillis: Long): String? {
     val zone = ZoneId.of("Europe/Prague")
