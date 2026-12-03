@@ -3,8 +3,22 @@ package com.bukovinafilip.gradey
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.glance.appwidget.compose
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.bukovinafilip.gradey.model.NextLessonWidgetLesson
+import com.bukovinafilip.gradey.model.NextLessonWidgetSnapshot
+import com.bukovinafilip.gradey.widgets.NextLessonWidget
+import com.bukovinafilip.gradey.widgets.WidgetSnapshotStore
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,5 +41,41 @@ class NextLessonWidgetTest {
             assertEquals(3, widget.targetCellWidth)
             assertEquals(1, widget.targetCellHeight)
         }
+    }
+
+    @Test fun narrowOneRowWidgetUsesAbbreviationsAndKeepsTime() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val oldSnapshot = WidgetSnapshotStore.load(context)
+        val now = System.currentTimeMillis()
+        val zone = ZoneId.of("Europe/Prague")
+        val lesson = NextLessonWidgetLesson(
+            id = "next",
+            dayStartEpochMillis = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli(),
+            startEpochMillis = now + 60_000L,
+            endEpochMillis = now + 3_600_000L,
+            subjectName = "Mathematics and statistics",
+            subjectAbbrev = "M",
+            timeRange = "08:00–08:45",
+            room = "12",
+            teacher = "JN",
+        )
+
+        try {
+            WidgetSnapshotStore.save(context, NextLessonWidgetSnapshot(now, listOf(lesson)))
+            val views = NextLessonWidget().compose(context, size = DpSize(165.dp, 95.dp))
+            instrumentation.runOnMainSync {
+                val root = views.apply(context, FrameLayout(context))
+                assertEquals(listOf("M", "08:00–08:45", "12 · JN"), root.labels().toList())
+            }
+        } finally {
+            WidgetSnapshotStore.save(context, oldSnapshot)
+        }
+    }
+
+    private fun View.labels(): Sequence<String> = when (this) {
+        is TextView -> sequenceOf(text.toString())
+        is ViewGroup -> (0 until childCount).asSequence().flatMap { getChildAt(it).labels() }
+        else -> emptySequence()
     }
 }

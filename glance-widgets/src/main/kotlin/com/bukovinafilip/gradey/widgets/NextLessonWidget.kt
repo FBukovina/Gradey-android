@@ -93,6 +93,7 @@ private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidge
     val (width, height) = LocalSize.current
     val compact = width < 150.dp || height < 64.dp
     val spacious = height >= 120.dp
+    val hybrid = !compact && !spacious && width < 200.dp && selection is NextLessonWidgetSelection.Lesson
     val tall = height >= 160.dp
     val titleSize = when {
         compact -> 14.sp
@@ -119,23 +120,35 @@ private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidge
             .clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse("gradey://timetable")).setPackage(context.packageName)))
             .background(background)
             .cornerRadius(inset)
-            .then(if (compact) GlanceModifier.padding(horizontal = 4.dp)
-                else GlanceModifier.padding(horizontal = inset, vertical = verticalInset)),
+            .then(when {
+                compact -> GlanceModifier.padding(horizontal = 4.dp)
+                hybrid -> GlanceModifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                else -> GlanceModifier.padding(horizontal = inset, vertical = verticalInset)
+            }),
         horizontalAlignment = if (compact) Alignment.Horizontal.CenterHorizontally else Alignment.Horizontal.Start,
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
         when (selection) {
             is NextLessonWidgetSelection.Lesson -> {
-                if (compact) {
+                if (compact || hybrid) {
                     val subject = selection.lesson.subjectAbbrev?.takeIf(String::isNotBlank)
                         ?: selection.lesson.subjectName?.takeIf(String::isNotBlank)
                         ?: context.getString(R.string.widget_lesson)
                     Text(subject, maxLines = 1, style = TextStyle(color = heading, fontWeight = FontWeight.Medium, fontSize = titleSize))
-                    selection.lesson.teacher?.takeIf(String::isNotBlank)?.let {
-                        Text(it, maxLines = 1, style = TextStyle(color = secondary, fontSize = 11.sp))
-                    }
-                    selection.lesson.room?.takeIf(String::isNotBlank)?.let {
-                        Text(it, maxLines = 1, style = TextStyle(color = secondary, fontSize = 11.sp))
+                    val teacher = selection.lesson.teacher?.takeIf(String::isNotBlank)
+                    val room = selection.lesson.room?.takeIf(String::isNotBlank)
+                    val detailStyle = TextStyle(color = secondary, fontSize = 11.sp)
+                    if (hybrid) {
+                        val dateAndTime = listOfNotNull(
+                            lessonDatePrefix(context, selection.lesson.dayStartEpochMillis),
+                            selection.lesson.timeRange?.takeIf(String::isNotBlank),
+                        )
+                        if (dateAndTime.isNotEmpty()) Text(dateAndTime.joinToString(" · "), maxLines = 1, style = detailStyle)
+                        val roomAndTeacher = listOfNotNull(room, teacher)
+                        if (roomAndTeacher.isNotEmpty()) Text(roomAndTeacher.joinToString(" · "), maxLines = 1, style = detailStyle)
+                    } else {
+                        teacher?.let { Text(it, maxLines = 1, style = detailStyle) }
+                        room?.let { Text(it, maxLines = 1, style = detailStyle) }
                     }
                     return@Column
                 }
@@ -157,9 +170,7 @@ private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidge
                 if (spacious) selection.lesson.teacher?.takeIf(String::isNotBlank)?.let {
                     Text(it, maxLines = 1, style = TextStyle(color = secondary, fontSize = 14.sp))
                 }
-                val zone = ZoneId.of("Europe/Prague")
-                val date = java.time.Instant.ofEpochMilli(selection.lesson.dayStartEpochMillis).atZone(zone).toLocalDate()
-                val datePrefix = date.takeIf { it != LocalDate.now(zone) }?.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", context.resources.configuration.locales[0]))
+                val datePrefix = lessonDatePrefix(context, selection.lesson.dayStartEpochMillis)
                 Text(listOfNotNull(datePrefix, selection.lesson.timeRange?.takeIf(String::isNotBlank), selection.lesson.room?.takeIf(String::isNotBlank)?.let { context.getString(R.string.widget_room, it) }).joinToString(" · "),
                     maxLines = if (spacious) 1 else 2, style = TextStyle(color = secondary, fontSize = 14.sp))
             }
@@ -168,6 +179,12 @@ private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidge
             NextLessonWidgetSelection.Stale -> EmptyWidget(context.getString(R.string.widget_refresh_timetable), context.getString(R.string.widget_stale_detail), titleSize, compact, spacious, heading, secondary)
         }
     }
+}
+
+private fun lessonDatePrefix(context: Context, dayStartEpochMillis: Long): String? {
+    val zone = ZoneId.of("Europe/Prague")
+    val date = java.time.Instant.ofEpochMilli(dayStartEpochMillis).atZone(zone).toLocalDate()
+    return date.takeIf { it != LocalDate.now(zone) }?.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", context.resources.configuration.locales[0]))
 }
 
 @Composable
