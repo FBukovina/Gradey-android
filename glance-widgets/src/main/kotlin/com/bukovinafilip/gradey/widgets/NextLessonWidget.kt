@@ -20,9 +20,11 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -57,11 +59,7 @@ class NextLessonWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 class NextLessonWidget : GlanceAppWidget() {
-    override val sizeMode = androidx.glance.appwidget.SizeMode.Responsive(setOf(
-        androidx.compose.ui.unit.DpSize(180.dp, 80.dp),
-        androidx.compose.ui.unit.DpSize(240.dp, 120.dp),
-        androidx.compose.ui.unit.DpSize(300.dp, 160.dp),
-    ))
+    override val sizeMode = SizeMode.Exact
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             key(currentState(refreshRevision)) {
@@ -92,10 +90,15 @@ private fun NextLessonWidgetContent(context: Context, selection: NextLessonWidge
 
 @Composable
 private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidgetSelection) {
-    val height = androidx.glance.LocalSize.current.height
+    val (width, height) = LocalSize.current
+    val compact = width < 150.dp || height < 64.dp
     val spacious = height >= 120.dp
     val tall = height >= 160.dp
-    val titleSize = if (spacious) 22.sp else 18.sp
+    val titleSize = when {
+        compact -> 14.sp
+        spacious -> 22.sp
+        else -> 18.sp
+    }
     val inset = R.dimen.widget_background_radius
     val verticalInset = when {
         tall -> inset
@@ -116,11 +119,23 @@ private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidge
             .clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse("gradey://timetable")).setPackage(context.packageName)))
             .background(background)
             .cornerRadius(inset)
-            .padding(horizontal = inset, vertical = verticalInset),
+            .then(if (compact) GlanceModifier.padding(horizontal = 4.dp)
+                else GlanceModifier.padding(horizontal = inset, vertical = verticalInset)),
+        horizontalAlignment = if (compact) Alignment.Horizontal.CenterHorizontally else Alignment.Horizontal.Start,
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
         when (selection) {
             is NextLessonWidgetSelection.Lesson -> {
+                if (compact) {
+                    val subject = selection.lesson.subjectAbbrev?.takeIf(String::isNotBlank)
+                        ?: selection.lesson.subjectName?.takeIf(String::isNotBlank)
+                        ?: context.getString(R.string.widget_lesson)
+                    Text(subject, maxLines = 1, style = TextStyle(color = heading, fontWeight = FontWeight.Medium, fontSize = titleSize))
+                    selection.lesson.teacher?.takeIf(String::isNotBlank)?.let {
+                        Text(it, maxLines = 1, style = TextStyle(color = secondary, fontSize = 11.sp))
+                    }
+                    return@Column
+                }
                 val label = context.getString(if (selection.timing == com.bukovinafilip.gradey.model.NextLessonWidgetTiming.CURRENT) R.string.widget_now else R.string.widget_next)
                 val change = when (selection.lesson.changeKind) {
                     com.bukovinafilip.gradey.model.NextLessonWidgetChangeKind.NONE -> null
@@ -145,18 +160,20 @@ private fun NextLessonWidgetSurface(context: Context, selection: NextLessonWidge
                 Text(listOfNotNull(datePrefix, selection.lesson.timeRange?.takeIf(String::isNotBlank), selection.lesson.room?.takeIf(String::isNotBlank)?.let { context.getString(R.string.widget_room, it) }).joinToString(" · "),
                     maxLines = if (spacious) 1 else 2, style = TextStyle(color = secondary, fontSize = 14.sp))
             }
-            NextLessonWidgetSelection.NoSnapshot -> EmptyWidget(context.getString(R.string.widget_open_gradey), context.getString(R.string.widget_load_timetable), titleSize, spacious, heading, secondary)
-            NextLessonWidgetSelection.NoLessons -> EmptyWidget(context.getString(R.string.widget_no_lessons), context.getString(R.string.widget_saved_week), titleSize, spacious, heading, secondary)
-            NextLessonWidgetSelection.Stale -> EmptyWidget(context.getString(R.string.widget_refresh_timetable), context.getString(R.string.widget_stale_detail), titleSize, spacious, heading, secondary)
+            NextLessonWidgetSelection.NoSnapshot -> EmptyWidget(context.getString(R.string.widget_open_gradey), context.getString(R.string.widget_load_timetable), titleSize, compact, spacious, heading, secondary)
+            NextLessonWidgetSelection.NoLessons -> EmptyWidget(context.getString(R.string.widget_no_lessons), context.getString(R.string.widget_saved_week), titleSize, compact, spacious, heading, secondary)
+            NextLessonWidgetSelection.Stale -> EmptyWidget(context.getString(R.string.widget_refresh_timetable), context.getString(R.string.widget_stale_detail), titleSize, compact, spacious, heading, secondary)
         }
     }
 }
 
 @Composable
-private fun EmptyWidget(title: String, subtitle: String, titleSize: TextUnit, spacious: Boolean, heading: ColorProvider, secondary: ColorProvider) {
-    Text(title, maxLines = 1, style = TextStyle(color = heading, fontWeight = FontWeight.Medium, fontSize = titleSize))
-    Spacer(GlanceModifier.height(4.dp))
-    Text(subtitle, maxLines = if (spacious) 3 else 2, style = TextStyle(color = secondary, fontSize = 14.sp))
+private fun EmptyWidget(title: String, subtitle: String, titleSize: TextUnit, compact: Boolean, spacious: Boolean, heading: ColorProvider, secondary: ColorProvider) {
+    Text(title, maxLines = if (compact) 2 else 1, style = TextStyle(color = heading, fontWeight = FontWeight.Medium, fontSize = titleSize))
+    if (!compact) {
+        Spacer(GlanceModifier.height(4.dp))
+        Text(subtitle, maxLines = if (spacious) 3 else 2, style = TextStyle(color = secondary, fontSize = 14.sp))
+    }
 }
 
 private fun localizedWidgetContext(context: Context): Context {
