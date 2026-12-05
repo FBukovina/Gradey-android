@@ -51,7 +51,7 @@ class SubjectsModelTest {
         val entries = subjectEntries(
             listOf(
                 subject("a", "Biologie", marks = listOf(mark("a1", "3", "2026-11-01", subject = "a"))),
-                subject("b", "Angličtina", marks = listOf(mark("b1", "1", "2026-11-01", subject = "b"))),
+                subject("b", "Angličtina", marks = listOf(mark("b1", "1", "2026-11-02", subject = "b"))),
                 subject("c", "Chemie"),
             ),
             AbsenceResponse(),
@@ -61,6 +61,22 @@ class SubjectsModelTest {
         val byPriority = sortedEntries(entries, SubjectSortMode.PRIORITY, priorityScores(entries, null, emptyList(), null), Locale.ROOT)
         assertThat(byPriority.map { it.id }).containsExactly("a", "b", "c").inOrder()
         assertThat(overallAverage(entries)).isWithin(1e-9).of(2.0)
+    }
+
+    @Test fun chronologicalTimelineMixesMarksFromAllSubjectsByDate() {
+        val entries = subjectEntries(
+            listOf(
+                subject("math", "Matematika", marks = listOf(mark("math-old", "2", "2026-11-01", subject = "math"))),
+                subject("english", "Angličtina", marks = listOf(mark("english-new", "1", "2026-11-03", subject = "english"))),
+                subject("physics", "Fyzika", marks = listOf(mark("physics-middle", "3", "2026-11-02", subject = "physics"))),
+            ),
+            AbsenceResponse(),
+        )
+
+        val timeline = chronologicalMarkEntries(entries)
+
+        assertThat(timeline.map { it.key }).containsExactly("english-english-new", "physics-physics-middle", "math-math-old").inOrder()
+        assertThat(timeline.map { it.subjectName }).containsExactly("Angličtina", "Fyzika", "Matematika").inOrder()
     }
 
     @Test fun markRowsAreNewestFirstWithTopicDateLabelsAndChips() {
