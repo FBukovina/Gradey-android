@@ -16,6 +16,7 @@
     <string name="subjects_marks_sort_label">řazení</string>
     <string name="subjects_marks_sort_focus">priorita</string>
     <string name="subjects_marks_sort_average">průměr</string>
+    <string name="subjects_marks_sort_chronological">datum</string>
     <string name="subjects_marks_row_absence_percent">%.0f %% absence</string>
     <string name="subjects_absence_title">absence</string>
     <string name="subjects_absence_override_adjusted">upraveno v zařízení</string>

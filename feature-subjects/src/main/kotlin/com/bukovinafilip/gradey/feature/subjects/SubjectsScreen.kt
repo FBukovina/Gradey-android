@@ -117,7 +117,7 @@ private class MarksSummary(val average: Double?, val subjectCount: Int, val mark
 
 /**
  * Marks tab (iOS 2.8.1 `SubjectsView`): the overall average, the report card and Recap rows, then the
- * subjects sorted by Priority or Average. Tapping a subject pushes its page (iOS `SubjectDetailView`)
+ * subjects sorted by Priority or Average, plus a shared chronological mark timeline. Tapping a subject pushes its page (iOS `SubjectDetailView`)
  * inside this tab with a horizontal slide; system Back returns to the list at the same scroll position.
  * The shell draws the background and the bottom bar.
  *
@@ -189,7 +189,7 @@ fun SubjectsScreen(
         if (subjectID == null) {
             MarksList(
                 entries = sorted, summary = summary, listState = marksListState,
-                sortIndex = sortIndex, onSortChange = changeSort, isRefreshing = isRefreshing, errorMessage = errorMessage,
+                sortMode = sortMode, sortIndex = sortIndex, onSortChange = changeSort, isRefreshing = isRefreshing, errorMessage = errorMessage,
                 hasAbsenceAdjustments = activeOverrides.isNotEmpty(), onRefresh = onRefresh, onOpenAI = onOpenAI,
                 onOpenSettings = onOpenSettings, onOpenSubject = openSubject, reportCardRow = reportCardRow, recapTile = recapTile,
             )
@@ -214,6 +214,7 @@ private fun MarksList(
     entries: List<SubjectEntry>,
     summary: MarksSummary,
     listState: LazyListState,
+    sortMode: SubjectSortMode,
     sortIndex: Int,
     onSortChange: (Int) -> Unit,
     isRefreshing: Boolean,
@@ -227,6 +228,8 @@ private fun MarksList(
     recapTile: (@Composable () -> Unit)?,
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    val chronologicalMarks = remember(entries) { chronologicalMarkEntries(entries) }
+    val chronologicalDate = remember(locale) { DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM"), locale) }
     val scrolled by remember(listState) { derivedStateOf { listState.isScrolled } }
     Column(Modifier.fillMaxSize()) {
         GradeyTopBar(
@@ -281,18 +284,46 @@ private fun MarksList(
                         stringResource(R.string.subjects_marks_directory_title), Modifier.padding(top = GradeySpacing.xl, bottom = GradeySpacing.sm),
                         trailing = {
                             SegmentedControl(
-                                options = listOf(stringResource(R.string.subjects_marks_sort_focus), stringResource(R.string.subjects_marks_sort_average)),
+                                options = listOf(
+                                    stringResource(R.string.subjects_marks_sort_focus),
+                                    stringResource(R.string.subjects_marks_sort_average),
+                                    stringResource(R.string.subjects_marks_sort_chronological),
+                                ),
                                 selectedIndex = sortIndex, onSelect = onSortChange,
                                 modifier = Modifier.widthIn(max = 220.dp).semantics { contentDescription = sortLabel }.testTag("subjectsSortPicker"),
                             )
                         },
                     )
                 }
-                items(entries, key = { it.id }, contentType = { "subject" }) { entry ->
-                    SubjectRow(entry, onOpenSubject, Modifier.animateItem().testTag("subjectRow-${entry.id}"))
+                if (sortMode == SubjectSortMode.CHRONOLOGICAL) {
+                    chronologicalMarks.groupBy { it.date }.forEach { (date, marks) ->
+                        if (date != null) item(key = "date-$date", contentType = "date") {
+                            PlainSectionTitle(chronologicalDate.format(date), Modifier.padding(top = GradeySpacing.md, bottom = GradeySpacing.xs))
+                        }
+                        items(marks, key = { it.key }, contentType = { "timelineMark" }) { mark ->
+                            ChronologicalMarkRow(mark, onOpenSubject, Modifier.animateItem().testTag("chronologicalMark-${mark.key}"))
+                        }
+                    }
+                } else {
+                    items(entries, key = { it.id }, contentType = { "subject" }) { entry ->
+                        SubjectRow(entry, onOpenSubject, Modifier.animateItem().testTag("subjectRow-${entry.id}"))
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ChronologicalMarkRow(mark: ChronologicalMarkEntry, onOpenSubject: (String) -> Unit, modifier: Modifier = Modifier) {
+    val secondary = MaterialTheme.gradeyColors.secondaryLabel
+    PlainRow(modifier, onClick = { onOpenSubject(mark.subjectID) }) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GradeySpacing.xs)) {
+            Text(mark.subjectName, style = GradeyType.headline, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            mark.caption?.let { Text(it, style = GradeyType.subheadline, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        GradeBadge(mark.markText, mark.band)
+        DisclosureIcon()
     }
 }
 
