@@ -3,7 +3,7 @@
     <string name="subjects_subjects_title">Známky</string>
     <string name="subjects_subjects_loading">Načítám známky…</string>
     <string name="subjects_refreshing">Obnovuji…</string>
-    <string name="subjects_subjects_empty_title">Žádné známky</string>
+    <string name="subjects_subjects_empty_title">Zatím žádné známky</string>
     <string name="subjects_subjects_empty_message">Obnov data a zkontroluj, jestli už škola zpřístupnila předměty a známky.</string>
     <string name="subjects_error_title">Chyba</string>
     <string name="subjects_action_retry">Zkusit znovu</string>
@@ -16,6 +16,8 @@
     <string name="subjects_marks_sort_label">Řazení</string>
     <string name="subjects_marks_sort_focus">Priorita</string>
     <string name="subjects_marks_sort_average">Průměr</string>
+    <string name="subjects_marks_sort_chronological">Datum</string>
+    <string name="subjects_marks_no_date">Bez data</string>
     <string name="subjects_marks_row_absence_percent">%.0f %% absence</string>
     <string name="subjects_absence_title">Absence</string>
     <string name="subjects_absence_override_adjusted">Místně upraveno</string>

@@ -3,7 +3,7 @@
     <string name="subjects_subjects_title">Marks</string>
     <string name="subjects_subjects_loading">Loading marks…</string>
     <string name="subjects_refreshing">Refreshing…</string>
-    <string name="subjects_subjects_empty_title">No marks</string>
+    <string name="subjects_subjects_empty_title">No marks yet</string>
     <string name="subjects_subjects_empty_message">Refresh to check for subjects and marks from your school.</string>
     <string name="subjects_error_title">Error</string>
     <string name="subjects_action_retry">Try again</string>
@@ -16,6 +16,8 @@
     <string name="subjects_marks_sort_label">Sort</string>
     <string name="subjects_marks_sort_focus">Priority</string>
     <string name="subjects_marks_sort_average">Average</string>
+    <string name="subjects_marks_sort_chronological">Date</string>
+    <string name="subjects_marks_no_date">No date</string>
     <string name="subjects_marks_row_absence_percent">%.0f%% absent</string>
     <string name="subjects_absence_title">Absence</string>
     <string name="subjects_absence_override_adjusted">Locally adjusted</string>

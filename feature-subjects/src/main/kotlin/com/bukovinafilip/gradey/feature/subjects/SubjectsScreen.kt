@@ -117,7 +117,7 @@ private class MarksSummary(val average: Double?, val subjectCount: Int, val mark
 
 /**
  * Marks tab (iOS 2.8.1 `SubjectsView`): the overall average, the report card and Recap rows, then the
- * subjects sorted by Priority or Average. Tapping a subject pushes its page (iOS `SubjectDetailView`)
+ * subjects sorted by Priority or Average, plus a shared chronological mark timeline. Tapping a subject pushes its page (iOS `SubjectDetailView`)
  * inside this tab with a horizontal slide; system Back returns to the list at the same scroll position.
  * The shell draws the background and the bottom bar.
  *
@@ -189,7 +189,7 @@ fun SubjectsScreen(
         if (subjectID == null) {
             MarksList(
                 entries = sorted, summary = summary, listState = marksListState,
-                sortIndex = sortIndex, onSortChange = changeSort, isRefreshing = isRefreshing, errorMessage = errorMessage,
+                sortMode = sortMode, sortIndex = sortIndex, onSortChange = changeSort, isRefreshing = isRefreshing, errorMessage = errorMessage,
                 hasAbsenceAdjustments = activeOverrides.isNotEmpty(), onRefresh = onRefresh, onOpenAI = onOpenAI,
                 onOpenSettings = onOpenSettings, onOpenSubject = openSubject, reportCardRow = reportCardRow, recapTile = recapTile,
             )
@@ -214,6 +214,7 @@ private fun MarksList(
     entries: List<SubjectEntry>,
     summary: MarksSummary,
     listState: LazyListState,
+    sortMode: SubjectSortMode,
     sortIndex: Int,
     onSortChange: (Int) -> Unit,
     isRefreshing: Boolean,
@@ -227,6 +228,12 @@ private fun MarksList(
     recapTile: (@Composable () -> Unit)?,
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    val chronologicalGroups = if (sortMode == SubjectSortMode.CHRONOLOGICAL) {
+        remember(entries) { chronologicalMarkGroups(entries) }
+    } else {
+        emptyMap()
+    }
+    val chronologicalDate = remember(locale) { DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM"), locale) }
     val scrolled by remember(listState) { derivedStateOf { listState.isScrolled } }
     Column(Modifier.fillMaxSize()) {
         GradeyTopBar(
@@ -243,14 +250,10 @@ private fun MarksList(
                 errorMessage, Modifier.weight(1f).padding(top = GradeySpacing.xxl).testTag("subjectsErrorView"),
                 title = stringResource(R.string.subjects_error_title), retryLabel = stringResource(R.string.subjects_action_retry), onRetry = onRefresh,
             )
-            entries.isEmpty() -> EmptyState(
-                stringResource(R.string.subjects_subjects_empty_title), Modifier.weight(1f).padding(top = GradeySpacing.xxl).testTag("subjectsEmptyView"),
-                message = stringResource(R.string.subjects_subjects_empty_message), icon = HugeIcons.LeftToRightListBullet,
-            )
             else -> GradeyLazyColumn(Modifier.weight(1f).testTag("subjectsList"), state = listState, itemSpacing = 0.dp) {
                 // The refreshing line shares the header item so it shows above the header without
                 // the list anchoring past it.
-                item(key = "hero", contentType = "hero") {
+                if (entries.isNotEmpty()) item(key = "hero", contentType = "hero") {
                     Column {
                         if (isRefreshing) RefreshingLine(Modifier.padding(bottom = GradeySpacing.xl))
                         PlainHeader(
@@ -263,13 +266,13 @@ private fun MarksList(
                         )
                     }
                 }
-                if (reportCardRow != null) item(key = "reportCard", contentType = "reportCard") {
+                if (entries.isNotEmpty() && reportCardRow != null) item(key = "reportCard", contentType = "reportCard") {
                     Box(Modifier.padding(top = GradeySpacing.xl)) { reportCardRow() }
                 }
-                if (recapTile != null) item(key = "recap", contentType = "recap") {
+                if (entries.isNotEmpty() && recapTile != null) item(key = "recap", contentType = "recap") {
                     Box(Modifier.padding(top = GradeySpacing.xl)) { recapTile() }
                 }
-                if (hasAbsenceAdjustments) item(key = "adjusted", contentType = "note") {
+                if (entries.isNotEmpty() && hasAbsenceAdjustments) item(key = "adjusted", contentType = "note") {
                     AdjustedLabel(
                         stringResource(R.string.subjects_absence_title) + " · " + stringResource(R.string.subjects_absence_override_adjusted),
                         Modifier.padding(top = GradeySpacing.xl, start = GradeySpacing.xs).testTag("subjectsAbsenceAdjusted"),
@@ -281,18 +284,56 @@ private fun MarksList(
                         stringResource(R.string.subjects_marks_directory_title), Modifier.padding(top = GradeySpacing.xl, bottom = GradeySpacing.sm),
                         trailing = {
                             SegmentedControl(
-                                options = listOf(stringResource(R.string.subjects_marks_sort_focus), stringResource(R.string.subjects_marks_sort_average)),
+                                options = listOf(
+                                    stringResource(R.string.subjects_marks_sort_focus),
+                                    stringResource(R.string.subjects_marks_sort_average),
+                                    stringResource(R.string.subjects_marks_sort_chronological),
+                                ),
                                 selectedIndex = sortIndex, onSelect = onSortChange,
                                 modifier = Modifier.widthIn(max = 220.dp).semantics { contentDescription = sortLabel }.testTag("subjectsSortPicker"),
                             )
                         },
                     )
                 }
-                items(entries, key = { it.id }, contentType = { "subject" }) { entry ->
-                    SubjectRow(entry, onOpenSubject, Modifier.animateItem().testTag("subjectRow-${entry.id}"))
+                if (entries.isEmpty() || (sortMode == SubjectSortMode.CHRONOLOGICAL && chronologicalGroups.isEmpty())) {
+                    item(key = "empty", contentType = "empty") {
+                        EmptyState(
+                            stringResource(R.string.subjects_subjects_empty_title), Modifier.testTag("subjectsEmptyView"),
+                            message = stringResource(R.string.subjects_subjects_empty_message), icon = HugeIcons.LeftToRightListBullet,
+                        )
+                    }
+                } else if (sortMode == SubjectSortMode.CHRONOLOGICAL) {
+                    chronologicalGroups.forEach { (date, marks) ->
+                        item(key = "date-$date", contentType = "date") {
+                            PlainSectionTitle(
+                                date?.let(chronologicalDate::format) ?: stringResource(R.string.subjects_marks_no_date),
+                                Modifier.padding(top = GradeySpacing.md, bottom = GradeySpacing.xs),
+                            )
+                        }
+                        items(marks, key = { it.key }, contentType = { "timelineMark" }) { mark ->
+                            ChronologicalMarkRow(mark, onOpenSubject, Modifier.animateItem().testTag("chronologicalMark-${mark.key}"))
+                        }
+                    }
+                } else {
+                    items(entries, key = { it.id }, contentType = { "subject" }) { entry ->
+                        SubjectRow(entry, onOpenSubject, Modifier.animateItem().testTag("subjectRow-${entry.id}"))
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ChronologicalMarkRow(mark: ChronologicalMarkEntry, onOpenSubject: (String) -> Unit, modifier: Modifier = Modifier) {
+    val secondary = MaterialTheme.gradeyColors.secondaryLabel
+    PlainRow(modifier, onClick = { onOpenSubject(mark.subjectID) }) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GradeySpacing.xs)) {
+            Text(mark.subjectName, style = GradeyType.headline, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            mark.caption?.let { Text(it, style = GradeyType.subheadline, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        GradeBadge(mark.markText, mark.band)
+        DisclosureIcon()
     }
 }
 

@@ -16,6 +16,8 @@
     <string name="subjects_marks_sort_label">sort</string>
     <string name="subjects_marks_sort_focus">priority</string>
     <string name="subjects_marks_sort_average">average</string>
+    <string name="subjects_marks_sort_chronological">date</string>
+    <string name="subjects_marks_no_date">no date</string>
     <string name="subjects_marks_row_absence_percent">%.0f%% absent</string>
     <string name="subjects_absence_title">absence</string>
     <string name="subjects_absence_override_adjusted">edited on this device</string>

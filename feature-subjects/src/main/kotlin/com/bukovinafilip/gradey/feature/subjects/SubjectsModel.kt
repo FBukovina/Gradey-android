@@ -37,8 +37,8 @@ import kotlin.math.round
 
 // MARK: - Subject list
 
-/** The Marks sort picker (iOS `SubjectSortMode`): Priority first, then Average. */
-internal enum class SubjectSortMode { PRIORITY, AVERAGE }
+/** The Marks sort picker: Priority, Average or one shared mark timeline. */
+internal enum class SubjectSortMode { PRIORITY, AVERAGE, CHRONOLOGICAL }
 
 private val CombiningMarks = Regex("\\p{M}+")
 private val Whitespace = Regex("\\s+")
@@ -144,6 +144,7 @@ internal fun sortedEntries(
         SubjectSortMode.AVERAGE -> entries.sortedWith(
             compareBy<SubjectEntry> { it.average ?: Double.MAX_VALUE }.then(byName),
         )
+        SubjectSortMode.CHRONOLOGICAL -> entries.sortedWith(byName)
     }
 }
 
@@ -167,6 +168,42 @@ internal fun Mark.displayText(): String =
 
 /** Same identity [GradeSimulation.prepare] gives a mark, so resolved weights line up with rows. */
 internal fun Mark.identity(): String = id.ifBlank { "local-mark-${GradeSimulation.revision(this)}" }
+
+/** A mark in the shared chronological timeline, retaining the subject it belongs to. */
+@Immutable
+internal class ChronologicalMarkEntry(
+    val key: String,
+    val subjectID: String,
+    val subjectName: String,
+    val markText: String,
+    val band: GradeBand,
+    val caption: String?,
+    val date: LocalDate?,
+)
+
+/** Every unique mark from every subject, newest first; marks without a usable date come last. */
+internal fun chronologicalMarkEntries(entries: List<SubjectEntry>): List<ChronologicalMarkEntry> =
+    entries.flatMap { entry ->
+        entry.subject.marks.groupBy { it.identity() }.map { (identity, records) ->
+            val mark = records.first()
+            ChronologicalMarkEntry(
+                key = "${entry.id}-$identity",
+                subjectID = entry.id,
+                subjectName = entry.name,
+                markText = mark.displayText(),
+                band = GradeMath.band(mark),
+                caption = mark.caption.trimmedOrNull() ?: mark.theme.trimmedOrNull(),
+                date = markDate(mark.markDate),
+            )
+        }
+    }.sortedWith(
+        compareByDescending<ChronologicalMarkEntry> { it.date }
+            .thenBy { it.subjectName }
+            .thenBy { it.key },
+    )
+
+internal fun chronologicalMarkGroups(entries: List<SubjectEntry>): Map<LocalDate?, List<ChronologicalMarkEntry>> =
+    chronologicalMarkEntries(entries).groupBy { it.date }
 
 /** A metadata chip under a mark: points out of the maximum, or a weight other than 1. */
 @Immutable
@@ -218,7 +255,7 @@ internal fun markDate(raw: String?): LocalDate? {
 internal fun daysAgo(date: LocalDate, today: LocalDate): Long = ChronoUnit.DAYS.between(date, today)
 
 /**
- * iOS `SubjectDetailViewModel.sortedMarks`: one row per mark identity, newest first, ties by id.
+ * One row per mark identity, newest first, ties by id.
  * [untitled] is the localized caption fallback used to filter repeated type notes. Date labels are
  * built here, once per data change, so rows only read strings: [formatDate] gives the short date and
  * [formatRecent] the relative label for a mark fewer than seven days old (argument: days ago).
