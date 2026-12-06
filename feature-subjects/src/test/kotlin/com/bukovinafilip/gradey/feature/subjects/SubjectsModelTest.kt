@@ -79,6 +79,35 @@ class SubjectsModelTest {
         assertThat(timeline.map { it.subjectName }).containsExactly("Angličtina", "Fyzika", "Matematika").inOrder()
     }
 
+    @Test fun chronologicalTimelineGroupsMarksByDayWithUndatedMarksLast() {
+        val entries = subjectEntries(
+            listOf(
+                subject("math", "Matematika", marks = listOf(
+                    mark("undated", "2", null, subject = "math"),
+                    mark("older", "3", "2026-11-01", subject = "math"),
+                    mark("newer", "1", "2026-11-03T10:00:00", subject = "math"),
+                )),
+                subject("english", "Angličtina", marks = listOf(
+                    mark("same-day", "1", "2026-11-03", subject = "english"),
+                    mark("invalid-date", "2", "unknown", subject = "english"),
+                )),
+            ),
+            AbsenceResponse(),
+        )
+
+        val groups = chronologicalMarkGroups(entries)
+
+        assertThat(groups.keys).containsExactly(LocalDate.of(2026, 11, 3), LocalDate.of(2026, 11, 1), null).inOrder()
+        assertThat(groups.getValue(LocalDate.of(2026, 11, 3)).map { it.key }).containsExactly("english-same-day", "math-newer")
+        assertThat(groups.getValue(null).map { it.key }).containsExactly("english-invalid-date", "math-undated")
+    }
+
+    @Test fun chronologicalTimelineIsEmptyWithoutMarks() {
+        val entries = subjectEntries(listOf(subject("math", "Matematika")), AbsenceResponse())
+
+        assertThat(chronologicalMarkGroups(entries)).isEmpty()
+    }
+
     @Test fun markRowsAreNewestFirstWithTopicDateLabelsAndChips() {
         val math = subject(
             "m", "Matematika",

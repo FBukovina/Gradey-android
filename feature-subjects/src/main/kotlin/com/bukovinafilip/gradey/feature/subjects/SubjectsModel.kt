@@ -202,6 +202,9 @@ internal fun chronologicalMarkEntries(entries: List<SubjectEntry>): List<Chronol
             .thenBy { it.key },
     )
 
+internal fun chronologicalMarkGroups(entries: List<SubjectEntry>): Map<LocalDate?, List<ChronologicalMarkEntry>> =
+    chronologicalMarkEntries(entries).groupBy { it.date }
+
 /** A metadata chip under a mark: points out of the maximum, or a weight other than 1. */
 @Immutable
 internal sealed interface MarkChip {

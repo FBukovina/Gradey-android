@@ -228,7 +228,11 @@ private fun MarksList(
     recapTile: (@Composable () -> Unit)?,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val chronologicalMarks = remember(entries) { chronologicalMarkEntries(entries) }
+    val chronologicalGroups = if (sortMode == SubjectSortMode.CHRONOLOGICAL) {
+        remember(entries) { chronologicalMarkGroups(entries) }
+    } else {
+        emptyMap()
+    }
     val chronologicalDate = remember(locale) { DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM"), locale) }
     val scrolled by remember(listState) { derivedStateOf { listState.isScrolled } }
     Column(Modifier.fillMaxSize()) {
@@ -246,14 +250,10 @@ private fun MarksList(
                 errorMessage, Modifier.weight(1f).padding(top = GradeySpacing.xxl).testTag("subjectsErrorView"),
                 title = stringResource(R.string.subjects_error_title), retryLabel = stringResource(R.string.subjects_action_retry), onRetry = onRefresh,
             )
-            entries.isEmpty() -> EmptyState(
-                stringResource(R.string.subjects_subjects_empty_title), Modifier.weight(1f).padding(top = GradeySpacing.xxl).testTag("subjectsEmptyView"),
-                message = stringResource(R.string.subjects_subjects_empty_message), icon = HugeIcons.LeftToRightListBullet,
-            )
             else -> GradeyLazyColumn(Modifier.weight(1f).testTag("subjectsList"), state = listState, itemSpacing = 0.dp) {
                 // The refreshing line shares the header item so it shows above the header without
                 // the list anchoring past it.
-                item(key = "hero", contentType = "hero") {
+                if (entries.isNotEmpty()) item(key = "hero", contentType = "hero") {
                     Column {
                         if (isRefreshing) RefreshingLine(Modifier.padding(bottom = GradeySpacing.xl))
                         PlainHeader(
@@ -266,13 +266,13 @@ private fun MarksList(
                         )
                     }
                 }
-                if (reportCardRow != null) item(key = "reportCard", contentType = "reportCard") {
+                if (entries.isNotEmpty() && reportCardRow != null) item(key = "reportCard", contentType = "reportCard") {
                     Box(Modifier.padding(top = GradeySpacing.xl)) { reportCardRow() }
                 }
-                if (recapTile != null) item(key = "recap", contentType = "recap") {
+                if (entries.isNotEmpty() && recapTile != null) item(key = "recap", contentType = "recap") {
                     Box(Modifier.padding(top = GradeySpacing.xl)) { recapTile() }
                 }
-                if (hasAbsenceAdjustments) item(key = "adjusted", contentType = "note") {
+                if (entries.isNotEmpty() && hasAbsenceAdjustments) item(key = "adjusted", contentType = "note") {
                     AdjustedLabel(
                         stringResource(R.string.subjects_absence_title) + " · " + stringResource(R.string.subjects_absence_override_adjusted),
                         Modifier.padding(top = GradeySpacing.xl, start = GradeySpacing.xs).testTag("subjectsAbsenceAdjusted"),
@@ -295,10 +295,20 @@ private fun MarksList(
                         },
                     )
                 }
-                if (sortMode == SubjectSortMode.CHRONOLOGICAL) {
-                    chronologicalMarks.groupBy { it.date }.forEach { (date, marks) ->
-                        if (date != null) item(key = "date-$date", contentType = "date") {
-                            PlainSectionTitle(chronologicalDate.format(date), Modifier.padding(top = GradeySpacing.md, bottom = GradeySpacing.xs))
+                if (entries.isEmpty() || (sortMode == SubjectSortMode.CHRONOLOGICAL && chronologicalGroups.isEmpty())) {
+                    item(key = "empty", contentType = "empty") {
+                        EmptyState(
+                            stringResource(R.string.subjects_subjects_empty_title), Modifier.testTag("subjectsEmptyView"),
+                            message = stringResource(R.string.subjects_subjects_empty_message), icon = HugeIcons.LeftToRightListBullet,
+                        )
+                    }
+                } else if (sortMode == SubjectSortMode.CHRONOLOGICAL) {
+                    chronologicalGroups.forEach { (date, marks) ->
+                        item(key = "date-$date", contentType = "date") {
+                            PlainSectionTitle(
+                                date?.let(chronologicalDate::format) ?: stringResource(R.string.subjects_marks_no_date),
+                                Modifier.padding(top = GradeySpacing.md, bottom = GradeySpacing.xs),
+                            )
                         }
                         items(marks, key = { it.key }, contentType = { "timelineMark" }) { mark ->
                             ChronologicalMarkRow(mark, onOpenSubject, Modifier.animateItem().testTag("chronologicalMark-${mark.key}"))
