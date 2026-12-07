@@ -11,7 +11,19 @@ plugins {
     alias(libs.plugins.google.services) apply false
 }
 
-val localBuildRoot = File(System.getProperty("user.home"), "Library/Caches/GradeyAndroid-build")
+val osName = System.getProperty("os.name").lowercase()
+val userHome = System.getProperty("user.home")
+val appBuildFolder = "GradeyAndroid-build"
+
+val cacheBaseDir = when {
+    osName.contains("mac") -> File(userHome, "Library/Caches")
+    osName.contains("win") -> System.getenv("LOCALAPPDATA")?.let(::File) ?: File(userHome, "AppData/Local")
+    else -> System.getenv("XDG_CACHE_HOME")?.let(::File) ?: File(userHome, ".cache")
+}
+
+val localBuildRoot = providers.gradleProperty("localBuildRoot")
+    .map(::File)
+    .getOrElse(File(cacheBaseDir, appBuildFolder))
 
 allprojects {
     val projectBuildPath = if (path == ":") "root" else path.removePrefix(":").replace(':', '/')
