@@ -109,6 +109,7 @@ internal data class GradeyState(
     val komensReadIDs: Set<String> = emptySet(),
     val komensRefreshing: Boolean = false,
     val komensError: String? = null,
+    val requestedSettingsDestination: com.bukovinafilip.gradey.feature.account.SettingsDestination? = null,
 ) {
     /** The bottom-bar tab the current destination belongs to. */
     val rootTab: AppTab get() = if (tab.kind == DestinationKind.TAB) tab else backStack.lastOrNull { it.kind == DestinationKind.TAB } ?: AppTab.TODAY
@@ -150,6 +151,10 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
     val friends = FriendsController(app, viewModelScope) { graph.friendRepository }
     /** The optional TŠ Vavruška dance course, shown on Today, in the Timetable and on its own screen. */
     val vavruska = VavruskaController(app, viewModelScope) { graph }
+    /** Active Gradey for Web browser sessions and QR pairing state. */
+    val linkedDevices = LinkedDevicesController(app, viewModelScope, { graph }) {
+        state.value.school to state.value.dashboard.user
+    }
     private var komensRefresh: kotlinx.coroutines.Job? = null
     private var awaitingPlannerEntry = false
     private var appleAvailable = false
@@ -159,12 +164,30 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
     }
     fun hasPendingDestination(): Boolean = pendingDestination != null || awaitingPlannerEntry
 
+    fun settingsDestinationHandled() {
+        mutableState.update { it.copy(requestedSettingsDestination = null) }
+    }
+
     fun openDestination(destination: AppDestination) {
         if (state.value.phase != AppPhase.SIGNED_IN && destination.tab != AppTab.UPDATES) {
             pendingDestination = destination
             return
         }
         pendingDestination = null
+        if (destination.pairingPayload != null) {
+            mutableState.update {
+                it.copy(
+                    tab = AppTab.ACCOUNT,
+                    requestedSettingsDestination = com.bukovinafilip.gradey.feature.account.SettingsDestination.LINKED_DEVICES,
+                    backStack = nextBackStack(it, AppTab.ACCOUNT),
+                )
+            }
+            if (!state.value.isGuest) {
+                linkedDevices.refresh(false)
+                linkedDevices.inspectPayload(destination.pairingPayload)
+            }
+            return
+        }
         val handledDayEntry = destination.tab == AppTab.PERSONAL_PLANNER && destination.plannerDay != null &&
             destination.plannerDraft == null && destination.plannerItemID == null &&
             state.value.tab == AppTab.PERSONAL_PLANNER && state.value.plannerDay == destination.plannerDay && !awaitingPlannerEntry
@@ -423,6 +446,7 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
             // A new Gradey identity must never inherit another user's school sessions or local plans.
             graph.linkedAccountRepository.clearLocalAccounts()
             graph.canteenAccountRepository.clearLocalAccounts()
+            graph.linkedWebDeviceRepository.clearLocalDevices()
             graph.schoolRepository.logout()
             graph.cache?.clearAll()
             graph.schoolInsightStore.clearAll()
@@ -551,7 +575,10 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
             val menu = if (mealSession == null) null else graph.stravaCZRepository.loadCachedMenu()
             mutableState.update { it.copy(hasMealAccount = mealSession != null, mealMenu = menu) }
         }
-        if (tab == AppTab.ACCOUNT && state.value.phase == AppPhase.SIGNED_IN && !state.value.loading) action { refreshCanteenAccounts(true) }
+        if (tab == AppTab.ACCOUNT && state.value.phase == AppPhase.SIGNED_IN && !state.value.loading) {
+            linkedDevices.refresh(state.value.isGuest)
+            action { refreshCanteenAccounts(true) }
+        }
     }
     fun back() {
         if (state.value.loading && state.value.phase != AppPhase.SIGNED_IN) return
@@ -618,6 +645,7 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
         vavruska.reload()
         val session = state.value.school ?: return
         val isGuest = state.value.isGuest
+        linkedDevices.restoreCached(isGuest)
         val plannerItems = off { plannerRepository.load() }
         val cached = off { graph.schoolRepository.loadCachedDashboard() }
         val cachedAbsence = off { graph.cache?.loadAbsence(session.cacheScope) }
@@ -976,6 +1004,7 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
             cleanup { com.bukovinafilip.gradey.push.PushDeliveryHistory.clear(app) }
             cleanup { signingOutGraph.linkedAccountRepository.clearLocalAccounts() }
             cleanup { signingOutGraph.canteenAccountRepository.clearLocalAccounts() }
+            cleanup { linkedDevices.clearSignedOut(signingOutGraph) }
             cleanup { signingOutGraph.schoolRepository.logout() }
             cleanup { SchoolAttachments.clear(app) }
             // A friend's Bakaláři login must not outlive the account that added it.

@@ -56,6 +56,9 @@
     <string name="app_error_google_no_account">Zkontroluj, jestli máš v nastavení Androidu přidaný účet Google, a zkus to znovu.</string>
     <string name="app_error_google_sign_in">Přihlášení přes Google se nezdařilo. Zkus to znovu.</string>
     <string name="app_error_browser_unavailable">Pro přihlášení přes Apple nainstaluj nebo zapni prohlížeč.</string>
+    <string name="app_error_qr_code_invalid">Tento QR kód není platný přihlašovací kód Gradey.</string>
+    <string name="app_error_qr_code_expired">Platnost tohoto QR kódu vypršela. Naskenuj nový kód zobrazený na počítači.</string>
+    <string name="app_error_school_sign_in_required">Před propojením prohlížeče se v tomto zařízení přihlas ke škole.</string>
     <string name="app_notification_settings">nastavení oznámení</string>
     <string name="app_refresh_failed">Nepodařilo se obnovit: %1$s. Kde je to možné, zobrazují se uložená data. Zkontroluj připojení a zkus to znovu.</string>
     <string name="app_reminder_private">Na zítřek máš školní plány. Otevři Gradey a podívej se na ně.</string>

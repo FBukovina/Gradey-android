@@ -30,4 +30,7 @@ internal fun AccountFailureReason.localizedResource(): Int = when (this) {
     AccountFailureReason.AUTH_REQUEST_EXPIRED -> R.string.app_error_auth_request_expired
     AccountFailureReason.AUTH_CANCELLED -> R.string.app_error_auth_cancelled
     AccountFailureReason.BROWSER_UNAVAILABLE -> R.string.app_error_browser_unavailable
+    AccountFailureReason.QR_CODE_INVALID -> R.string.app_error_qr_code_invalid
+    AccountFailureReason.QR_CODE_EXPIRED -> R.string.app_error_qr_code_expired
+    AccountFailureReason.SCHOOL_SIGN_IN_REQUIRED -> R.string.app_error_school_sign_in_required
 }

@@ -16,6 +16,18 @@ class DeepLinkRouterTest {
         assertEquals(AppDestination(AppTab.SUBJECTS), gradeyDestination("gradey://marks?event=123"))
     }
 
+    @Test fun qrPairDeepLinkRoutesToAccountOnlyWhenValid() {
+        val cid = "550e8400-e29b-41d4-a716-446655440000"
+        val secret = "AbCdEfGhIjKlMnOpQrStUvWxYz012345_-ab"
+        val destination = requireNotNull(gradeyDestination("gradey://pair?v=1&c=$cid&t=$secret"))
+        assertEquals(AppTab.ACCOUNT, destination.tab)
+        assertEquals(cid, destination.pairingPayload?.challengeID)
+        assertEquals(secret, destination.pairingPayload?.qrSecret)
+
+        assertNull(gradeyDestination("gradey://pair?v=1&c=invalid&t=$secret"))
+        assertNull(gradeyDestination("gradey://pair?v=1&c=$cid&t=$secret&password=123"))
+    }
+
     @Test fun plannerCreationOpensABoundedUnsavedDraft() {
         val result = requireNotNull(gradeyDestination("gradey://planner/new?title=Math+test&type=test&due=2026-10-02"))
         assertEquals(AppTab.PERSONAL_PLANNER, result.tab)

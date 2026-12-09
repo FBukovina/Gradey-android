@@ -5,11 +5,16 @@ import com.bukovinafilip.gradey.domain.AccountFailureReason
 import com.bukovinafilip.gradey.domain.GradeyAuthRepository
 import com.bukovinafilip.gradey.domain.GradeyHistoryRepository
 import com.bukovinafilip.gradey.domain.LinkedAccountRepository
+import com.bukovinafilip.gradey.domain.LinkedWebDeviceRepository
 import com.bukovinafilip.gradey.domain.isEduPageParentSession
 import com.bukovinafilip.gradey.model.LinkedSchoolAccount
+import com.bukovinafilip.gradey.model.LinkedWebDevice
 import com.bukovinafilip.gradey.model.SchoolProvider
 import com.bukovinafilip.gradey.model.StoredSession
+import com.bukovinafilip.gradey.model.WebPairingChallengePreview
+import com.bukovinafilip.gradey.model.WebPairingPayload
 import com.bukovinafilip.gradey.network.SupabaseAccountClient
+import com.bukovinafilip.gradey.network.WebLinkedDevicesClient
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -164,4 +169,80 @@ class SupabaseHistoryRepository(
 ) : GradeyHistoryRepository {
     override suspend fun gradeHistory(accountID: String?) =
         authRepository.bootstrapSession()?.let { client.gradeHistory(it, accountID) }.orEmpty()
+}
+
+class SupabaseLinkedWebDeviceRepository(
+    private val client: WebLinkedDevicesClient,
+    private val authRepository: GradeyAuthRepository,
+    private val store: JsonStore,
+) : LinkedWebDeviceRepository {
+    private val serializer = ListSerializer(LinkedWebDevice.serializer())
+    private val operationMutex = Mutex()
+    private val cacheMutex = Mutex()
+    private var generation = 0L
+
+    override suspend fun cachedDevices(): List<LinkedWebDevice> = cacheMutex.withLock {
+        val auth = authRepository.cachedSession() ?: return@withLock emptyList()
+        store.load(key(auth.account.id), serializer).orEmpty()
+    }
+
+    override suspend fun fetchDevices(): List<LinkedWebDevice> = withOwner(
+        request = { client.fetchDevices(it) },
+        commit = { owner, devices -> store.save(key(owner), devices, serializer) },
+    )
+
+    override suspend fun inspectChallenge(payload: WebPairingPayload): WebPairingChallengePreview = withOwner(
+        request = { client.inspectChallenge(it, payload) },
+        commit = { _, _ -> },
+    )
+
+    override suspend fun rejectChallenge(payload: WebPairingPayload) = withOwner(
+        request = { client.rejectChallenge(it, payload) },
+        commit = { _, _ -> },
+    )
+
+    override suspend fun approveChallenge(
+        payload: WebPairingPayload,
+        schoolSession: StoredSession,
+        user: UserResponse?,
+    ): LinkedWebDevice = withOwner(
+        request = { client.approveChallenge(it, payload, schoolSession, user) },
+        commit = { owner, created ->
+            val current = store.load(key(owner), serializer).orEmpty().filterNot { it.id == created.id }
+            store.save(key(owner), listOf(created) + current, serializer)
+        },
+    )
+
+    override suspend fun revokeDevice(sessionID: String) = withOwner(
+        request = { client.revokeDevice(it, sessionID) },
+        commit = { owner, _ ->
+            val remaining = store.load(key(owner), serializer).orEmpty().filterNot { it.id == sessionID }
+            store.save(key(owner), remaining, serializer)
+        },
+    )
+
+    override suspend fun revokeAllDevices(): Int = withOwner(
+        request = { client.revokeAllDevices(it) },
+        commit = { owner, _ -> store.save(key(owner), emptyList(), serializer) },
+    )
+
+    override suspend fun clearLocalDevices() = cacheMutex.withLock {
+        generation++
+        store.clearPrefix("linked.web.devices.")
+    }
+
+    private suspend fun <T> withOwner(request: suspend (GradeyAuthSession) -> T, commit: suspend (String, T) -> Unit): T = operationMutex.withLock {
+        val auth = authRepository.validSession()
+        val expectedGeneration = cacheMutex.withLock { generation }
+        val result = request(auth)
+        cacheMutex.withLock {
+            if (generation != expectedGeneration || authRepository.cachedSession()?.account?.id != auth.account.id) {
+                throw GradeySessionExpiredException()
+            }
+            commit(auth.account.id, result)
+        }
+        result
+    }
+
+    private fun key(ownerID: String) = "linked.web.devices.$ownerID"
 }

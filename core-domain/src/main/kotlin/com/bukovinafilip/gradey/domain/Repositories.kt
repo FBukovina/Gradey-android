@@ -6,6 +6,7 @@ import com.bukovinafilip.gradey.model.EduPageSessionData
 import com.bukovinafilip.gradey.model.GradeyAccount
 import com.bukovinafilip.gradey.model.GradeyAuthSession
 import com.bukovinafilip.gradey.model.LinkedSchoolAccount
+import com.bukovinafilip.gradey.model.LinkedWebDevice
 import com.bukovinafilip.gradey.model.MarksResponse
 import com.bukovinafilip.gradey.model.NotificationPreferences
 import com.bukovinafilip.gradey.model.SchoolProvider
@@ -16,6 +17,8 @@ import com.bukovinafilip.gradey.model.StravaCZMenu
 import com.bukovinafilip.gradey.model.StravaCZStoredSession
 import com.bukovinafilip.gradey.model.Subject
 import com.bukovinafilip.gradey.model.TimetableWeek
+import com.bukovinafilip.gradey.model.WebPairingChallengePreview
+import com.bukovinafilip.gradey.model.WebPairingPayload
 
 sealed interface SchoolLoginStep {
     data class SignedIn(val session: StoredSession) : SchoolLoginStep
@@ -145,6 +148,21 @@ interface LinkedAccountRepository {
     suspend fun updateNotificationsEnabled(accountID: String, enabled: Boolean): LinkedSchoolAccount
     suspend fun unlinkAccount(accountID: String)
     suspend fun clearLocalAccounts()
+}
+
+interface LinkedWebDeviceRepository {
+    suspend fun cachedDevices(): List<LinkedWebDevice> = emptyList()
+    suspend fun fetchDevices(): List<LinkedWebDevice>
+    suspend fun inspectChallenge(payload: WebPairingPayload): WebPairingChallengePreview
+    suspend fun rejectChallenge(payload: WebPairingPayload)
+    suspend fun approveChallenge(
+        payload: WebPairingPayload,
+        schoolSession: StoredSession,
+        user: com.bukovinafilip.gradey.model.UserResponse? = null,
+    ): LinkedWebDevice
+    suspend fun revokeDevice(sessionID: String)
+    suspend fun revokeAllDevices(): Int
+    suspend fun clearLocalDevices() {}
 }
 
 interface GradeyHistoryRepository {

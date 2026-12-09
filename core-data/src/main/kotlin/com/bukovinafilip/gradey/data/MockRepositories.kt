@@ -217,3 +217,77 @@ class MockStravaCZRepository : StravaCZRepository {
 
     private fun demoSession() = StravaCZStoredSession("demo-strava", "0000", "demo", "100.00", canteenName = "Demo canteen")
 }
+
+class MockLinkedWebDeviceRepository : com.bukovinafilip.gradey.domain.LinkedWebDeviceRepository {
+    private val devices = MutableStateFlow(
+        listOf(
+            com.bukovinafilip.gradey.model.LinkedWebDevice(
+                id = "demo-web-1",
+                provider = SchoolProvider.BAKALARI,
+                studentName = "Demo Student",
+                className = "3.A",
+                schoolName = "Gymnázium Gradey",
+                browserName = "Chrome",
+                osName = "Windows",
+                deviceLabel = "Chrome · Windows",
+                firstLoginAt = java.time.Instant.now().minusSeconds(86_400).toString(),
+                lastActiveAt = java.time.Instant.now().minusSeconds(900).toString(),
+                expiresAt = java.time.Instant.now().plusSeconds(30L * 86_400).toString(),
+            ),
+        ),
+    )
+
+    override suspend fun cachedDevices(): List<com.bukovinafilip.gradey.model.LinkedWebDevice> = devices.value
+    override suspend fun fetchDevices(): List<com.bukovinafilip.gradey.model.LinkedWebDevice> = devices.value
+
+    override suspend fun inspectChallenge(payload: com.bukovinafilip.gradey.model.WebPairingPayload): com.bukovinafilip.gradey.model.WebPairingChallengePreview {
+        val now = java.time.Instant.now()
+        return com.bukovinafilip.gradey.model.WebPairingChallengePreview(
+            challengeID = payload.challengeID,
+            browserName = "Chrome",
+            osName = "macOS",
+            deviceLabel = "Chrome · macOS",
+            createdAt = now.toString(),
+            expiresAt = now.plusSeconds(60).toString(),
+        )
+    }
+
+    override suspend fun rejectChallenge(payload: com.bukovinafilip.gradey.model.WebPairingPayload) = Unit
+
+    override suspend fun approveChallenge(
+        payload: com.bukovinafilip.gradey.model.WebPairingPayload,
+        schoolSession: StoredSession,
+        user: com.bukovinafilip.gradey.model.UserResponse?,
+    ): com.bukovinafilip.gradey.model.LinkedWebDevice {
+        val now = java.time.Instant.now()
+        val created = com.bukovinafilip.gradey.model.LinkedWebDevice(
+            id = payload.challengeID,
+            provider = schoolSession.provider,
+            studentName = user?.fullName ?: "Demo Student",
+            className = user?.classAbbrev,
+            schoolName = user?.schoolName ?: schoolSession.linkedAccountSchoolName,
+            browserName = "Chrome",
+            osName = "macOS",
+            deviceLabel = "Chrome · macOS",
+            firstLoginAt = now.toString(),
+            lastActiveAt = now.toString(),
+            expiresAt = now.plusSeconds(30L * 86_400).toString(),
+        )
+        devices.update { listOf(created) + it.filterNot { existing -> existing.id == created.id } }
+        return created
+    }
+
+    override suspend fun revokeDevice(sessionID: String) {
+        devices.update { it.filterNot { device -> device.id == sessionID } }
+    }
+
+    override suspend fun revokeAllDevices(): Int {
+        val count = devices.value.size
+        devices.value = emptyList()
+        return count
+    }
+
+    override suspend fun clearLocalDevices() {
+        devices.value = emptyList()
+    }
+}

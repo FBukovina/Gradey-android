@@ -6,6 +6,7 @@ import com.bukovinafilip.gradey.domain.DevicePushTokenClient
 import com.bukovinafilip.gradey.domain.GradeyAuthRepository
 import com.bukovinafilip.gradey.domain.GradeyHistoryRepository
 import com.bukovinafilip.gradey.domain.LinkedAccountRepository
+import com.bukovinafilip.gradey.domain.LinkedWebDeviceRepository
 import com.bukovinafilip.gradey.domain.SchoolRepository
 import com.bukovinafilip.gradey.domain.StravaCZRepository
 import com.bukovinafilip.gradey.network.BakalariNetworkClient
@@ -14,6 +15,7 @@ import com.bukovinafilip.gradey.network.GradeyJson
 import com.bukovinafilip.gradey.network.SupabaseConfiguration
 import com.bukovinafilip.gradey.network.SupabaseDevicePushTokenClient
 import com.bukovinafilip.gradey.network.SupabaseGradeyAuthRepository
+import com.bukovinafilip.gradey.network.SupabaseWebLinkedDevicesClient
 
 data class AndroidGradeyConfig(
     val supabaseUrl: String,
@@ -39,6 +41,7 @@ class AndroidGradeyGraph private constructor(
     val schoolDirectoryProvider: com.bukovinafilip.gradey.domain.SchoolDirectoryProvider,
     val schoolInsightStore: com.bukovinafilip.gradey.domain.SchoolInsightStore,
     val canteenAccountRepository: com.bukovinafilip.gradey.domain.CanteenAccountRepository,
+    val linkedWebDeviceRepository: LinkedWebDeviceRepository,
     /** Friends whose timetables can be shown next to the user's own. Kept on this device only. */
     val friendRepository: com.bukovinafilip.gradey.domain.FriendRepository,
     /** The optional TŠ Vavruška dance course. Kept on this device only. */
@@ -62,6 +65,7 @@ class AndroidGradeyGraph private constructor(
                         com.bukovinafilip.gradey.domain.InMemoryVavruskaCache(),
                     ),
                     canteenAccountRepository = MockCanteenAccountRepository(),
+                    linkedWebDeviceRepository = MockLinkedWebDeviceRepository(),
                     schoolInsightStore = com.bukovinafilip.gradey.domain.SchoolInsightStore(),
                     gradeyAuthRepository = auth,
                     linkedAccountRepository = MockLinkedAccountRepository(),
@@ -121,6 +125,7 @@ class AndroidGradeyGraph private constructor(
                 },
                 gradeyAuthRepository = authRepository,
                 canteenAccountRepository = SupabaseCanteenAccountRepository(com.bukovinafilip.gradey.network.SupabaseCanteenAccountClient(supabase), authRepository, authSecureStore),
+                linkedWebDeviceRepository = SupabaseLinkedWebDeviceRepository(SupabaseWebLinkedDevicesClient(supabase), authRepository, authSecureStore),
                 linkedAccountRepository = SupabaseLinkedAccountRepository(accountClient, authRepository, authSecureStore, sessionStore, cache),
                 historyRepository = SupabaseHistoryRepository(accountClient, authRepository),
                 devicePushTokenClient = pushClient,
