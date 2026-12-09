@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.bukovinafilip.gradey.data.AndroidGradeyGraph
 import com.bukovinafilip.gradey.data.SecureJsonStore
+import com.bukovinafilip.gradey.domain.AbsenceSubjectResolution
 import com.bukovinafilip.gradey.domain.Homework
 import com.bukovinafilip.gradey.domain.HomeworkList
 import com.bukovinafilip.gradey.domain.KomensMessage
@@ -65,6 +66,10 @@ internal data class GradeyState(
     val absence: AbsenceResponse = AbsenceResponse(),
     val rawAbsence: AbsenceResponse = AbsenceResponse(),
     val absenceOverrides: List<AbsenceDayOverride> = emptyList(),
+    /** How Subjects in Absence is known when the school sends no totals by subject. */
+    val absenceSubjectResolution: AbsenceSubjectResolution = AbsenceSubjectResolution.Official,
+    /** The lessons picked for partly missed days, own picks and those of corrections, by day. */
+    val absenceLessonSelections: Map<String, Set<String>> = emptyMap(),
     val correctionTimetable: TimetableWeek? = null,
     val correctionError: String? = null,
     val timetable: TimetableWeek? = null,
@@ -122,6 +127,8 @@ internal fun GradeyState.withSchool(session: StoredSession, destination: AppTab 
     isDemo = isDemo, isGuest = isGuest, preferences = preferences, linkedAccounts = linkedAccounts, personalPlannerItems = personalPlannerItems,
 )
 
+private const val AbsenceSelectionsPrefix = "selections."
+
 internal class GradeyViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as GradeyApplication
     private val context get() = AppLanguages.localizedContext(app)
@@ -130,6 +137,7 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
     private val mutableState = MutableStateFlow(GradeyState(isDemo = graph.isDemo))
     val state = mutableState.asStateFlow()
     private val plansStore = SecureJsonStore(application, "gradey-planned-absences", GradeyJson)
+    private val absenceSelectionsStore = SecureJsonStore(application, "gradey-absence-lesson-selections", GradeyJson)
     private val modeStore = application.getSharedPreferences("gradey-mode", 0)
     private val guestPreferences = GuestPreferences(application)
     private val guestMigrationJournal = com.bukovinafilip.gradey.data.AndroidGuestSchoolMigrationJournal(application)
@@ -650,7 +658,7 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
         }
         attempt(context.getString(R.string.app_planner)) { val items = off { plannerRepository.load() }; mutableState.update { it.copy(personalPlannerItems = items) } }
         attempt(context.getString(R.string.app_marks)) { val dashboard = off { graph.schoolRepository.loadDashboard(true) }; mutableState.update { it.copy(dashboard = dashboard) } }
-        attempt(context.getString(R.string.app_absence)) { applyAbsence(off { graph.schoolRepository.loadAbsence(true) }) }
+        attempt(context.getString(R.string.app_absence)) { fallbackWeeksStale = true; applyAbsence(off { graph.schoolRepository.loadAbsence(true) }) }
         attempt(context.getString(R.string.app_timetable)) {
             val week = off { graph.schoolRepository.loadTimetable(LocalDate.now(java.time.ZoneId.of("Europe/Prague")).toString()) }
             mutableState.update { it.copy(currentTimetable = week, timetable = week, viewedWeek = week.weekStart) }
@@ -823,19 +831,119 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
 
     private suspend fun applyAbsence(raw: AbsenceResponse) {
         val scope = state.value.absenceOverrideScope
-        if (scope == null) { mutableState.update { it.copy(rawAbsence = raw, absence = raw, absenceOverrides = emptyList()) }; return }
-        try {
+        val schoolScope = state.value.school?.cacheScope
+        var projected = raw
+        var overrides = emptyList<AbsenceDayOverride>()
+        var correctionError: String? = null
+        if (scope != null) try {
             val result = off {
                 val stored = absenceOverrideRepository.load(scope)
                 val projected = com.bukovinafilip.gradey.domain.AbsenceOverrideProjection.project(raw, stored, scope)
                 if (projected.reconciledOverrides != stored) absenceOverrideRepository.replace(scope, projected.reconciledOverrides)
                 projected
             }
-            mutableState.update { if (it.absenceOverrideScope != scope) it else it.copy(rawAbsence = raw, absence = result.response, absenceOverrides = result.reconciledOverrides, correctionError = null) }
+            projected = result.response
+            overrides = result.reconciledOverrides
         } catch (error: CancellationException) { throw error }
-        catch (_: Exception) {
-            mutableState.update { if (it.absenceOverrideScope != scope) it else it.copy(rawAbsence = raw, absence = raw, absenceOverrides = emptyList(), correctionError = context.getString(R.string.app_error_corrections_load)) }
+        catch (_: Exception) { correctionError = context.getString(R.string.app_error_corrections_load) }
+        val fallback = schoolScope?.let { off { subjectFallback(raw, overrides, scope, it) } }
+        val absence = fallback?.subjects?.let { projected.copy(absencesPerSubject = it) } ?: projected
+        mutableState.update {
+            if (it.absenceOverrideScope != scope || it.school?.cacheScope != schoolScope) it
+            else it.copy(
+                rawAbsence = raw, absence = absence, absenceOverrides = overrides, correctionError = correctionError,
+                absenceSubjectResolution = fallback?.resolution ?: AbsenceSubjectResolution.Official,
+                absenceLessonSelections = fallback?.selections.orEmpty(),
+            )
         }
+        if (fallback?.needsWeeks == true && schoolScope != null) loadFallbackWeeks(raw, schoolScope)
+    }
+
+    private class FallbackWeeks(val schoolScope: String, val weekStarts: List<LocalDate>, val weeks: List<TimetableWeek>, val failedCount: Int)
+    private class SubjectFallback(
+        val subjects: List<AbsencePerSubject>?,
+        val resolution: AbsenceSubjectResolution,
+        val selections: Map<String, Set<String>>,
+        val needsWeeks: Boolean = false,
+    )
+    private var fallbackWeeks: FallbackWeeks? = null
+    private var fallbackWeeksStale = false
+    private var fallbackJob: kotlinx.coroutines.Job? = null
+    private var fallbackJobKey: Pair<String, List<LocalDate>>? = null
+    /** The term's timetable is loaded only once Absence was opened, like the daily lessons. */
+    private var absenceSubjectsWanted = false
+    private val selectionsSerializer = kotlinx.serialization.serializer<Map<String, Set<String>>>()
+
+    /**
+     * Absence by subject from the term's timetable when the school sends only days (iOS
+     * `resolveAbsencesPerSubject`); null subjects keep the school's own (empty) totals.
+     */
+    private fun subjectFallback(raw: AbsenceResponse, overrides: List<AbsenceDayOverride>, overrideScope: String?, schoolScope: String): SubjectFallback {
+        val saved = runCatching { absenceSelectionsStore.load(AbsenceSelectionsPrefix + schoolScope, selectionsSerializer) }.getOrNull().orEmpty()
+        if (raw.absencesPerSubject.isNotEmpty() || raw.absences.isEmpty()) return SubjectFallback(null, AbsenceSubjectResolution.Official, saved)
+        val term = com.bukovinafilip.gradey.domain.AbsenceSubjectFallback.term(raw.absences, LocalDate.now(java.time.ZoneId.of("Europe/Prague")))
+        val loaded = fallbackWeeks?.takeIf { it.schoolScope == schoolScope && it.weekStarts == term.weekStarts }
+        if (loaded == null) {
+            val progress = state.value.absenceSubjectResolution as? AbsenceSubjectResolution.Loading ?: AbsenceSubjectResolution.Loading(0, term.weekStarts.size)
+            return SubjectFallback(null, if (absenceSubjectsWanted) progress else AbsenceSubjectResolution.Official, saved, needsWeeks = absenceSubjectsWanted)
+        }
+        val refresh = fallbackWeeksStale && absenceSubjectsWanted
+        if (loaded.weeks.isEmpty()) return SubjectFallback(null, AbsenceSubjectResolution.NoTimetable, saved, needsWeeks = refresh)
+        val projection = com.bukovinafilip.gradey.domain.AbsenceOverrideProjection
+        val allocations = overrideScope?.let { projection.manualAllocations(overrides, raw, it) }.orEmpty()
+        val selections = saved + overrideScope?.let { projection.manualSelections(overrides, raw, it) }.orEmpty()
+        val result = com.bukovinafilip.gradey.domain.AbsenceSubjectFallback.make(
+            raw, loaded.weeks, state.value.dashboard.marksResponse.subjects, selections, allocations, term.start..term.end,
+        )
+        // Removed lessons come off the worked-out totals; a correction that does not fit is left out here and never paused for it.
+        val subjects = if (overrideScope == null || result.absences.isEmpty()) result.absences
+            else projection.project(raw.copy(absencesPerSubject = result.absences), overrides, overrideScope).response.absencesPerSubject
+        return SubjectFallback(subjects, AbsenceSubjectResolution.Synthesized(loaded.failedCount > 0, result.unresolvedPartialDays), selections, needsWeeks = refresh)
+    }
+
+    private fun loadFallbackWeeks(raw: AbsenceResponse, schoolScope: String) {
+        val weekStarts = com.bukovinafilip.gradey.domain.AbsenceSubjectFallback.term(raw.absences, LocalDate.now(java.time.ZoneId.of("Europe/Prague"))).weekStarts
+        val key = schoolScope to weekStarts
+        if (fallbackJob?.isActive == true && fallbackJobKey == key) return
+        fallbackJob?.cancel()
+        fallbackJobKey = key
+        fallbackWeeksStale = false
+        val repository = graph.schoolRepository
+        fallbackJob = viewModelScope.launch {
+            val loaded = com.bukovinafilip.gradey.domain.TimetableWeeksLoader.loadReporting(repository, weekStarts) { completed, total ->
+                mutableState.update {
+                    if (it.school?.cacheScope != schoolScope || it.absenceSubjectResolution !is AbsenceSubjectResolution.Loading) it
+                    else it.copy(absenceSubjectResolution = AbsenceSubjectResolution.Loading(completed, total))
+                }
+            }
+            if (state.value.school?.cacheScope != schoolScope) return@launch
+            fallbackWeeks = FallbackWeeks(schoolScope, weekStarts, loaded.weeks, loaded.failedCount)
+            applyAbsence(state.value.rawAbsence)
+        }
+    }
+
+    /** Absence was opened, so the term's timetable may be loaded for Subjects. */
+    fun requestAbsenceSubjects() {
+        if (absenceSubjectsWanted) return
+        absenceSubjectsWanted = true
+        viewModelScope.launch { applyAbsence(state.value.rawAbsence) }
+    }
+
+    fun retryAbsenceSubjects() {
+        fallbackWeeks = null
+        mutableState.update { it.copy(absenceSubjectResolution = AbsenceSubjectResolution.Official) }
+        viewModelScope.launch { applyAbsence(state.value.rawAbsence) }
+    }
+
+    /** Saves the picked lessons of partly missed days and works the subjects out again (iOS `saveManualAbsenceLessonSelections`). */
+    fun saveAbsenceLessonSelections(selections: Map<String, Set<String>>) = action {
+        val schoolScope = state.value.school?.cacheScope ?: return@action
+        val key = AbsenceSelectionsPrefix + schoolScope
+        off {
+            val existing = absenceSelectionsStore.load(key, selectionsSerializer).orEmpty()
+            absenceSelectionsStore.save(key, existing + selections, selectionsSerializer)
+        }
+        applyAbsence(state.value.rawAbsence)
     }
 
     fun saveAbsenceOverride(value: AbsenceDayOverride) = action {
@@ -931,7 +1039,7 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
         val removedScope = graph.linkedAccountRepository.storedSession(id)?.cacheScope
         try { graph.linkedAccountRepository.unlinkAccount(id) }
         finally { AccountNotifications.clearChannel(app, MARKS_CHANNEL) }
-        removedScope?.let { plansStore.clear("plans.$it") }
+        removedScope?.let { plansStore.clear("plans.$it"); absenceSelectionsStore.clear(AbsenceSelectionsPrefix + it) }
         if (state.value.school?.linkedAccountID == id) {
             graph.schoolRepository.logout()
             SchoolAttachments.clear(app)
@@ -986,6 +1094,7 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
             cleanup { guestPreferences.clear() }
             cleanup { guestMigrationJournal.save(null) }
             cleanup { plansStore.clearPrefix("plans.") }
+            cleanup { absenceSelectionsStore.clearPrefix(AbsenceSelectionsPrefix) }
             cleanup { signingOutGraph.stravaCZRepository.logout() }
             cleanup { signingOutGraph.gradeyAuthRepository.signOut() }
             cleanup { com.bukovinafilip.gradey.feature.ai.resetAiIdentity(app) }

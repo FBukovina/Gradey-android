@@ -252,11 +252,12 @@ private fun GradeyApp(
     // The subjects behind each absent day. Their timetable weeks are loaded once Absence is first opened.
     var absenceLessonsWanted by rememberSaveable { mutableStateOf(false) }
     if (state.tab == AppTab.ABSENCE) absenceLessonsWanted = true
-    val absenceDayLessons by produceState(emptyMap<String, AbsenceDayLessons>(), model.graph, state.rawAbsence, state.absenceOverrides, recapSignedIn && absenceLessonsWanted) {
+    LaunchedEffect(recapSignedIn && absenceLessonsWanted) { if (recapSignedIn && absenceLessonsWanted) model.requestAbsenceSubjects() }
+    val absenceDayLessons by produceState(emptyMap<String, AbsenceDayLessons>(), model.graph, state.rawAbsence, state.absenceOverrides, state.absenceLessonSelections, recapSignedIn && absenceLessonsWanted) {
         value = if (!recapSignedIn || !absenceLessonsWanted) emptyMap() else {
             val raw = state.rawAbsence
             val weeks = TimetableWeeksLoader.load(model.graph.schoolRepository, AbsenceDayLessonResolver.weekStarts(raw))
-            AbsenceDayLessonResolver.resolveAll(raw, weeks, state.absenceOverrides)
+            AbsenceDayLessonResolver.resolveAll(raw, weeks, state.absenceOverrides, state.absenceLessonSelections)
         }
     }
     val recapOverview by produceState(RecapOverview(), recapStore, recapSource, state.school?.cacheScope, recapSignedIn, RecapCalendar.today()) {
@@ -397,6 +398,8 @@ private fun GradeyApp(
                                 correctionError = state.correctionError, onSaveOverride = model::saveAbsenceOverride,
                                 onRestoreOverride = model::restoreAbsenceOverride, onResetOverrides = model::resetAbsenceOverrides,
                                 onLoadCorrectionWeek = model::loadCorrectionWeek, dayLessons = absenceDayLessons,
+                                subjectResolution = state.absenceSubjectResolution, onRetrySubjects = model::retryAbsenceSubjects,
+                                onSaveLessonSelections = model::saveAbsenceLessonSelections,
                             )
                             AppTab.TIMETABLE -> {
                                 val permanent = state.timetableKind == com.bukovinafilip.gradey.model.TimetableKind.PERMANENT

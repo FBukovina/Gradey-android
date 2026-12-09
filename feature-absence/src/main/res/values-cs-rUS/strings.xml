@@ -81,4 +81,15 @@
     </plurals>
     <string name="absence_days_choose_lessons">vyber zameškaný hodiny (%d)</string>
     <string name="absence_days_removed_lesson">%s, odebráno</string>
+    <string name="absence_subjects_calculating">počítám zameškanost z rozvrhu…</string>
+    <string name="absence_subjects_progress">čeknuto %1$d z %2$d tejdnů</string>
+    <string name="absence_subjects_partial_warning">pár tejdnů se nenačetlo, tak je to jen částečnej odhad</string>
+    <string name="absence_subjects_error_title">zameškanost v předmětech nejde spočítat</string>
+    <string name="absence_subjects_error_no_timetable">rozvrh se nenačetl, takže zameškanost v předmětech nejde spočítat</string>
+    <string name="absence_subjects_retry">zkusit znova</string>
+    <string name="absence_manual_title">vybrat zameškaný hodiny</string>
+    <string name="absence_manual_selected_count">vybráno %1$d z %2$d hodin</string>
+    <string name="absence_manual_callout_title">chybí přesný hodiny</string>
+    <string name="absence_manual_callout_message">dny s částečnou absencí: %d. vyber hodiny, co ti utekly, ať se započítaj do předmětů.</string>
+    <string name="absence_manual_callout_button">vybrat hodiny</string>
 </resources>

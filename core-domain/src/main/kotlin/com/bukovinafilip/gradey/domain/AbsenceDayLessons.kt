@@ -79,14 +79,19 @@ object AbsenceDayLessonResolver {
      * Every recorded day of [rawAbsence] that can be resolved, by date key. Paused corrections are ignored,
      * like on the totals.
      */
-    fun resolveAll(rawAbsence: AbsenceResponse, weeks: List<TimetableWeek>, overrides: List<AbsenceDayOverride>): Map<String, AbsenceDayLessons> {
+    fun resolveAll(
+        rawAbsence: AbsenceResponse,
+        weeks: List<TimetableWeek>,
+        overrides: List<AbsenceDayOverride>,
+        selectedLessonIDsByDate: Map<String, Set<String>> = emptyMap(),
+    ): Map<String, AbsenceDayLessons> {
         val active = overrides.filter { it.pauseReason == null }.associateBy { it.dateKey }
         val result = LinkedHashMap<String, AbsenceDayLessons>()
         for (day in rawAbsence.absences) {
             val dateKey = AbsenceOverrideProjection.dateKey(day.date)
             if (dateKey in result) continue
             val lessons = weeks.firstNotNullOfOrNull { countableLessons(it, dateKey) }
-            resolve(day, lessons, activeOverride = active[dateKey])?.let { result[dateKey] = it }
+            resolve(day, lessons, selectedLessonIDsByDate[dateKey].orEmpty(), active[dateKey])?.let { result[dateKey] = it }
         }
         return result
     }
@@ -96,7 +101,7 @@ object AbsenceDayLessonResolver {
         .mapNotNull { runCatching { LocalDate.parse(AbsenceOverrideProjection.dateKey(it.date)) }.getOrNull() }
         .map(TimetableDates::monday).distinct().sorted()
 
-    private fun row(lesson: ScheduledLesson) = AbsenceDayLesson(lesson.id, hourCaption(lesson), timeRange(lesson), lesson.subjectName.orEmpty(), isHidden = false)
+    internal fun row(lesson: ScheduledLesson) = AbsenceDayLesson(lesson.id, hourCaption(lesson), timeRange(lesson), lesson.subjectName.orEmpty(), isHidden = false)
     private fun hourOrder(hour: com.bukovinafilip.gradey.model.TimetableHour): Int = hour.id.toIntOrNull() ?: Int.MAX_VALUE
     private fun hourCaption(lesson: ScheduledLesson): String = lesson.hour.caption.ifBlank { lesson.hour.id }
     private fun timeRange(lesson: ScheduledLesson): String {
@@ -108,14 +113,28 @@ object AbsenceDayLessonResolver {
 
 /** Loads timetable weeks for features that read many of them: saved ones first, the rest from the school, four at a time. */
 object TimetableWeeksLoader {
-    suspend fun load(repository: SchoolRepository, mondays: List<LocalDate>): List<TimetableWeek> = coroutineScope {
+    /** The weeks that loaded and how many did not. */
+    data class Loaded(val weeks: List<TimetableWeek>, val failedCount: Int)
+
+    suspend fun load(repository: SchoolRepository, mondays: List<LocalDate>): List<TimetableWeek> = loadReporting(repository, mondays).weeks
+
+    /** [onProgress] gets the number of weeks finished so far, out of all of [mondays]. */
+    suspend fun loadReporting(
+        repository: SchoolRepository,
+        mondays: List<LocalDate>,
+        onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> },
+    ): Loaded = coroutineScope {
         val limit = Semaphore(4)
-        mondays.map { monday ->
+        val completed = java.util.concurrent.atomic.AtomicInteger()
+        val weeks = mondays.map { monday ->
             async {
                 val week = monday.toString()
-                attempt { repository.loadCachedTimetable(week) } ?: limit.withPermit { attempt { repository.loadTimetable(week) } }
+                val loaded = attempt { repository.loadCachedTimetable(week) } ?: limit.withPermit { attempt { repository.loadTimetable(week) } }
+                onProgress(completed.incrementAndGet(), mondays.size)
+                loaded
             }
-        }.awaitAll().filterNotNull()
+        }.awaitAll()
+        Loaded(weeks.filterNotNull(), weeks.count { it == null })
     }
 
     /** Null when a week cannot be loaded; the caller works with the weeks there are. */

@@ -79,4 +79,15 @@
     </plurals>
     <string name="absence_days_choose_lessons">pick the lessons you missed (%d)</string>
     <string name="absence_days_removed_lesson">%s, removed</string>
+    <string name="absence_subjects_calculating">working out subject absence from the timetable…</string>
+    <string name="absence_subjects_progress">checked %1$d of %2$d weeks</string>
+    <string name="absence_subjects_partial_warning">some weeks didn\'t load, so this is a partial estimate</string>
+    <string name="absence_subjects_error_title">couldn\'t work out subject absence</string>
+    <string name="absence_subjects_error_no_timetable">timetable didn\'t load, so subject absence can\'t be worked out</string>
+    <string name="absence_subjects_retry">try again</string>
+    <string name="absence_manual_title">pick missed lessons</string>
+    <string name="absence_manual_selected_count">lessons picked: %1$d of %2$d</string>
+    <string name="absence_manual_callout_title">need the exact lessons</string>
+    <string name="absence_manual_callout_message">days with partial absence: %d. pick the lessons you missed so they count toward each subject.</string>
+    <string name="absence_manual_callout_button">pick lessons</string>
 </resources>
