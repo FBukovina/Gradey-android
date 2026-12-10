@@ -105,6 +105,22 @@ object AbsenceOverrideProjection {
         return null
     }
 
+    /**
+     * The complete original allocation of every valid correction, for the timetable fallback
+     * (iOS `manualAllocations`). Keeping every unit, not just the hidden ones, keeps a whole day whole.
+     */
+    fun manualAllocations(overrides: List<AbsenceDayOverride>, rawResponse: AbsenceResponse, scope: String): Map<String, List<AbsenceOverrideAllocation>> {
+        val days = rawResponse.absences.groupBy { dateKey(it.date) }
+        val scoped = overrides.filter { it.scope == scope }
+        val counts = scoped.groupingBy { it.dateKey }.eachCount()
+        return scoped.filter { it.pauseReason == null && counts[it.dateKey] == 1 && validationReason(it, days[it.dateKey].orEmpty(), null) == null }
+            .associate { it.dateKey to it.allocations }
+    }
+
+    /** The lessons the valid corrections link to, as picks for partly missed days (iOS `manualSelections`). */
+    fun manualSelections(overrides: List<AbsenceDayOverride>, rawResponse: AbsenceResponse, scope: String): Map<String, Set<String>> =
+        manualAllocations(overrides, rawResponse, scope).mapValues { (_, rows) -> rows.filter { it.category.contributesToBase }.mapNotNullTo(HashSet()) { it.lessonID } }
+
     fun validateStored(scope: String, entries: List<AbsenceDayOverride>) {
         require(scope.isNotBlank() && entries.all { it.scope == scope }) { "Attendance corrections belong to a different school account." }
         require(entries.map { it.dateKey }.toSet().size == entries.size && entries.map { it.id }.toSet().size == entries.size) { "Saved attendance corrections contain duplicate days." }

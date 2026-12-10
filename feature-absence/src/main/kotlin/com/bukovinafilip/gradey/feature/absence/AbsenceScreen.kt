@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.bukovinafilip.gradey.domain.AbsenceMonthSummary
 import com.bukovinafilip.gradey.domain.AbsenceOverrideProjection
 import com.bukovinafilip.gradey.domain.AbsenceRiskSummary
+import com.bukovinafilip.gradey.domain.AbsenceSubjectResolution
 import com.bukovinafilip.gradey.domain.AbsenceSubjectSummary
 import com.bukovinafilip.gradey.domain.AbsenceTimeline
 import com.bukovinafilip.gradey.domain.normalizedAbsenceThreshold
@@ -130,12 +131,19 @@ fun AbsenceScreen(
     onResetOverrides: (() -> Unit)? = null,
     onLoadCorrectionWeek: ((String) -> Unit)? = null,
     dayLessons: Map<String, AbsenceDayLessons> = emptyMap(),
+    subjectResolution: AbsenceSubjectResolution = AbsenceSubjectResolution.Official,
+    onRetrySubjects: (() -> Unit)? = null,
+    onSaveLessonSelections: ((Map<String, Set<String>>) -> Unit)? = null,
 ) {
     var mode by rememberSaveable { mutableStateOf(AbsenceMode.Subjects) }
     val correctionsEnabled = overrideScope != null && onSaveOverride != null
     var editingDate by remember(overrideScope) { mutableStateOf<String?>(null) }
     var pendingSave by remember(overrideScope) { mutableStateOf<AbsenceDayOverride?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
+    var choosingLessons by remember(overrideScope) { mutableStateOf(false) }
+    val partialDays = (subjectResolution as? AbsenceSubjectResolution.Synthesized)?.unresolvedPartialDays.orEmpty()
+    // The sheet closes once every saved pick is counted.
+    LaunchedEffect(partialDays.isEmpty()) { if (partialDays.isEmpty()) choosingLessons = false }
     // The editor closes once the saved correction comes back from storage (iOS `didSave`).
     LaunchedEffect(overrides, pendingSave) {
         val pending = pendingSave
@@ -265,7 +273,10 @@ fun AbsenceScreen(
             }
             if (isRefreshing) item(key = "refreshing", contentType = "refreshing") { RefreshingRow() }
             when (mode) {
-                AbsenceMode.Subjects -> subjectItems(subjects, subjectKeys)
+                AbsenceMode.Subjects -> subjectItems(
+                    subjects, subjectKeys, subjectResolution, onRetrySubjects,
+                    onChooseLessons = if (onSaveLessonSelections != null) ({ choosingLessons = true }) else null,
+                )
                 AbsenceMode.Days -> countItems(
                     prefix = "days", rows = dayRows, total = timeline.total, palette = palette,
                     emptyText = R.string.absence_days_empty,
@@ -289,6 +300,13 @@ fun AbsenceScreen(
                 )
             }
         }
+    }
+
+    if (choosingLessons && partialDays.isNotEmpty() && onSaveLessonSelections != null) {
+        AbsenceLessonSelectionSheet(
+            days = partialDays, formatters = formatters, isSaving = isRefreshing,
+            onSave = onSaveLessonSelections, onDismiss = { choosingLessons = false },
+        )
     }
 
     if (confirmReset && onResetOverrides != null) {
@@ -381,7 +399,35 @@ internal fun EmptyAbsenceRow(text: String, modifier: Modifier = Modifier) {
 
 // MARK: - Subjects
 
-private fun LazyListScope.subjectItems(subjects: List<AbsenceSubjectSummary>, keys: List<String>) {
+private fun LazyListScope.subjectItems(
+    subjects: List<AbsenceSubjectSummary>,
+    keys: List<String>,
+    resolution: AbsenceSubjectResolution,
+    onRetry: (() -> Unit)?,
+    onChooseLessons: (() -> Unit)?,
+) {
+    when (resolution) {
+        is AbsenceSubjectResolution.Loading -> {
+            item(key = "subjects-calculating", contentType = "status") { SubjectsCalculatingRow(resolution) }
+            return
+        }
+        AbsenceSubjectResolution.NoTimetable -> {
+            item(key = "subjects-error", contentType = "status") { SubjectsErrorRow(onRetry) }
+            return
+        }
+        is AbsenceSubjectResolution.Synthesized -> {
+            if (resolution.isPartial) item(key = "subjects-partial", contentType = "notice") {
+                NoticeLabel(
+                    stringResource(R.string.absence_subjects_partial_warning), HugeIcons.Alert02, GradeyColors.Average,
+                    Modifier.testTag("absenceSubjectsPartial"), bold = false,
+                )
+            }
+            if (resolution.unresolvedPartialDays.isNotEmpty()) item(key = "subjects-partial-days", contentType = "callout") {
+                PartialDaysCallout(resolution.unresolvedPartialDays.size, onChooseLessons)
+            }
+        }
+        AbsenceSubjectResolution.Official -> Unit
+    }
     if (subjects.isEmpty()) {
         item(key = "subjects-empty", contentType = "empty") {
             EmptyAbsenceRow(stringResource(R.string.absence_subjects_empty), Modifier.testTag("absenceSubjectsEmpty"))
