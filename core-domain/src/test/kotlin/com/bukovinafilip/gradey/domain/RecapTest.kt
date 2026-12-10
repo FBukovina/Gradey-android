@@ -45,6 +45,7 @@ class RecapTest {
     private val autumnAbsence = AbsenceResponse(
         absences = listOf(
             Absence(date = "2026-09-15T00:00:00+02:00", ok = 6), Absence(date = "2026-10-02T00:00:00+02:00", unsolved = 2),
+            Absence(date = "2026-10-05", late = 1, school = 4),
             Absence(date = "2026-11-20T00:00:00+01:00", ok = 3),
         ),
         absencesPerSubject = listOf(
@@ -177,6 +178,7 @@ class RecapTest {
         assertThat(october.reportCard).isNull()
         assertThat(october.timetable).isNull()
         assertThat(october.absence!!.counts.total).isEqualTo(2)
+        assertThat(october.absence!!.counts.entryCount).isEqualTo(7)
         assertThat(october.absence!!.topSubject).isNull()
         assertThat(october.slides).containsExactly(RecapSlide.INTRO, RecapSlide.MARKS, RecapSlide.AVERAGE, RecapSlide.ABSENCE, RecapSlide.SUMMARY).inOrder()
 

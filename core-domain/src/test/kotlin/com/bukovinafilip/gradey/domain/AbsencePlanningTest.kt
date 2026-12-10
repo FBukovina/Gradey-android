@@ -74,11 +74,13 @@ class AbsencePlanningTest {
         ))
         val candidate = AbsenceLessonCandidate("one", "2026-09-23", "1", "mathematics", " Mathematics ")
 
-        val result = AbsencePrediction.project(AbsenceCounts(ok = 2),
+        val result = AbsencePrediction.project(AbsenceCounts(ok = 2, missed = 1, late = 4),
             AbsenceRiskSummary.make(response, response.absencesPerSubject).subjects,
             listOf(candidate, candidate), response.percentageThreshold)
 
         assertThat(result.addedHours).isEqualTo(1)
+        assertThat(result.currentTotal.total).isEqualTo(3)
+        assertThat(result.projectedTotal.total).isEqualTo(4)
         assertThat(result.subjectRows.single().projectedBase).isEqualTo(3)
         assertThat(result.subjectRows.single().projectedLessonsCount).isEqualTo(11)
         assertThat(result.subjectRows.single().projectedPercentage).isWithin(0.001).of(27.272727)

@@ -607,7 +607,7 @@ private fun AbsenceMonthsChart(
     val labelStyle = GradeyType.caption2.tabular().copy(color = MaterialTheme.gradeyColors.secondaryLabel)
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
     val model = remember(months, palette, formatters, labelStyle, textMeasurer) {
-        val ticks = absenceAxisTicks(months.maxOfOrNull { it.counts.total } ?: 0)
+        val ticks = absenceAxisTicks(months.maxOfOrNull { it.counts.entryCount } ?: 0)
         MonthsChartModel(
             ticks = ticks.map { it to textMeasurer.measure(it.toString(), labelStyle) },
             bars = months.map { month ->
@@ -623,7 +623,7 @@ private fun AbsenceMonthsChart(
     }
     val chartTitle = stringResource(R.string.absence_months_chart)
     val spoken = remember(months, formatters, chartTitle) {
-        months.joinToString(prefix = "$chartTitle: ", separator = ", ") { "${formatters.monthName(it.month)} ${it.counts.total}" }
+        months.joinToString(prefix = "$chartTitle: ", separator = ", ") { "${formatters.monthName(it.month)} ${it.counts.entryCount}" }
     }
     Canvas(modifier.fillMaxWidth().height(ChartHeight).semantics { contentDescription = spoken }) {
         val gap = 6.dp.toPx()

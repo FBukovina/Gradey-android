@@ -284,7 +284,8 @@ data class AbsenceCounts(
     val unsolved: Int = 0,
     val missed: Int = 0,
 ) {
-    val total: Int get() = ok + late + soon + school + distanceTeaching + unsolved + missed
+    val total: Int get() = unsolved + ok + missed
+    val entryCount: Int get() = total + late + soon + school + distanceTeaching
 }
 
 @Serializable
