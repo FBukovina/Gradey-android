@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="linked_devices_done">done</string>
+    <string name="settings_destination_linked_devices_title">linked devices</string>
+    <string name="linked_devices_title">linked devices</string>
+    <string name="linked_devices_heading">use Gradey on your computer</string>
+    <string name="linked_devices_instructions">open gradey.openside.tech in your computer\'s browser and scan the qr code to sign in without typing your school password.</string>
+    <string name="linked_devices_link_action">link a device</string>
+    <string name="linked_devices_active_section">web sessions</string>
+    <string name="linked_devices_empty_title">no linked browsers</string>
+    <string name="linked_devices_empty_message">browsers signed in to Gradey for web will appear here.</string>
+    <string name="linked_devices_first_login">first sign-in</string>
+    <string name="linked_devices_last_active">last active</string>
+    <string name="linked_devices_revoke_button">log out</string>
+    <string name="linked_devices_revoke_title">log out this browser?</string>
+    <string name="linked_devices_revoke_confirm">log out browser</string>
+    <string name="linked_devices_revoke_message">%1$s will immediately lose access to your Gradey account.</string>
+    <string name="linked_devices_revoke_all_action">log out of all web sessions</string>
+    <string name="linked_devices_revoke_all_title">log out of all web sessions?</string>
+    <string name="linked_devices_revoke_all_confirm">log out all browsers</string>
+    <string name="linked_devices_revoke_all_message">every linked Gradey for web browser will be signed out immediately.</string>
+    <string name="linked_devices_guest_message">sign in with Gradey ID to link Gradey for web browsers and manage active sessions.</string>
+    <string name="linked_devices_confirm_title">link browser</string>
+    <string name="linked_devices_confirm_browser">browser</string>
+    <string name="linked_devices_confirm_os">operating system</string>
+    <string name="linked_devices_confirm_account">school account</string>
+    <string name="linked_devices_confirm_security_note">only approve if you opened Gradey for web yourself. your school password stays on this iphone.</string>
+    <string name="linked_devices_confirm_link_warning">this request didn\'t come from Gradey\'s scanner. link only if the qr code is on a screen in front of you. if someone sent it to you, cancel.</string>
+    <string name="linked_devices_code_title">enter this code in your browser</string>
+    <string name="linked_devices_code_body">type it on the Gradey for web page that showed the qr code. the browser signs in once the code matches.</string>
+    <string name="linked_devices_code_warning">never send this code to anyone. if someone is asking you for it, unlink the browser.</string>
+    <string name="linked_devices_code_unlink">unlink this browser</string>
+    <string name="linked_devices_confirm_approve">link device</string>
+    <string name="linked_devices_scanner_hint">point your camera at the qr code on Gradey for web</string>
+    <string name="linked_devices_scanner_denied_title">camera access is off</string>
+    <string name="linked_devices_scanner_denied_message">allow camera access in settings so Gradey can scan the pairing qr code.</string>
+    <string name="linked_devices_error_invalid_qr">this qr code isn’t a valid Gradey for web pairing code.</string>
+    <string name="linked_devices_error_missing_school">sign in to your school account on this device before linking a browser.</string>
+    <string name="linked_devices_request_failed">couldn’t complete the request. try again.</string>
+    <string name="linked_devices_sign_in">sign in with gradey id</string>
+</resources>

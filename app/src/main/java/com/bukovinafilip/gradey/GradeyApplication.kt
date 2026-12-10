@@ -40,6 +40,7 @@ class GradeyApplication : Application() {
             config = AndroidGradeyConfig(
                 supabaseUrl = BuildConfig.SUPABASE_URL,
                 supabaseAnonKey = BuildConfig.SUPABASE_ANON_KEY,
+                webBaseURL = BuildConfig.GRADEY_WEB_URL,
                 googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
                 appleOAuthClientId = BuildConfig.APPLE_OAUTH_CLIENT_ID,
                 revenueCatAndroidKey = BuildConfig.REVENUECAT_ANDROID_KEY,

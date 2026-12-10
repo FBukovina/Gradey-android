@@ -35,7 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +53,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.bukovinafilip.gradey.domain.LinkedWebDevices
+import com.bukovinafilip.gradey.domain.WebPairingPayload
 import com.bukovinafilip.gradey.model.AppLanguage
 import com.bukovinafilip.gradey.model.GradeyAccount
 import com.bukovinafilip.gradey.model.Friend
@@ -59,6 +63,8 @@ import com.bukovinafilip.gradey.model.LinkedSchoolAccount
 import com.bukovinafilip.gradey.model.NotificationPreferences
 import com.bukovinafilip.gradey.model.SchoolStudentProfile
 import com.bukovinafilip.gradey.model.StravaCZStoredSession
+import com.bukovinafilip.gradey.model.StoredSession
+import com.bukovinafilip.gradey.model.UserResponse
 import com.bukovinafilip.gradey.ui.AccountAvatar
 import com.bukovinafilip.gradey.ui.DisclosureIcon
 import com.bukovinafilip.gradey.ui.GradeyDialog
@@ -80,6 +86,7 @@ import com.bukovinafilip.gradey.ui.gradeyColors
 /** Overview destinations of the Settings hub, mirroring iOS `SettingsDestination`. */
 enum class SettingsDestination(val icon: String) {
     ACCOUNT(HugeIcons.User),
+    LINKED_DEVICES(HugeIcons.Link04),
     CONNECTED_SERVICES(HugeIcons.Link04),
     NOTIFICATIONS(HugeIcons.Notification01),
     PRIVACY_DATA(HugeIcons.SecurityLock),
@@ -91,6 +98,7 @@ enum class SettingsDestination(val icon: String) {
 private enum class SettingsPage(val destination: SettingsDestination?, val depth: Int) {
     OVERVIEW(null, 0),
     ACCOUNT(SettingsDestination.ACCOUNT, 1),
+    LINKED_DEVICES(SettingsDestination.LINKED_DEVICES, 1),
     CONNECTED(SettingsDestination.CONNECTED_SERVICES, 1),
     NOTIFICATIONS(SettingsDestination.NOTIFICATIONS, 1),
     PRIVACY(SettingsDestination.PRIVACY_DATA, 1),
@@ -109,6 +117,7 @@ private enum class SettingsPage(val destination: SettingsDestination?, val depth
 private val SettingsDestination.tag: String
     get() = when (this) {
         SettingsDestination.ACCOUNT -> "settingsDestination-account"
+        SettingsDestination.LINKED_DEVICES -> "settingsDestination-linkedDevices"
         SettingsDestination.CONNECTED_SERVICES -> "settingsDestination-connectedServices"
         SettingsDestination.NOTIFICATIONS -> "settingsDestination-notifications"
         SettingsDestination.PRIVACY_DATA -> "settingsDestination-privacyData"
@@ -120,6 +129,7 @@ private val SettingsDestination.tag: String
 private fun SettingsDestination.title(): String = stringResource(
     when (this) {
         SettingsDestination.ACCOUNT -> R.string.settings_destination_account_title
+        SettingsDestination.LINKED_DEVICES -> R.string.settings_destination_linked_devices_title
         SettingsDestination.CONNECTED_SERVICES -> R.string.settings_destination_connected_title
         SettingsDestination.NOTIFICATIONS -> R.string.settings_destination_notifications_title
         SettingsDestination.PRIVACY_DATA -> R.string.settings_destination_privacy_title
@@ -200,8 +210,16 @@ fun AccountScreen(
     onRenameFriend: (Friend, String) -> Unit = { _, _ -> },
     onRemoveFriend: (Friend) -> Unit = {},
     dance: SettingsDance? = null,
+    linkedWebDevices: LinkedWebDevices? = null,
+    webPairingEntry: WebPairingPayload? = null,
+    onWebPairingEntryHandled: (WebPairingPayload) -> Unit = {},
+    schoolSession: StoredSession? = null,
+    schoolUser: UserResponse? = null,
 ) {
     var page by rememberSaveable { mutableStateOf(SettingsPage.of(initialDestination)) }
+    LaunchedEffect(webPairingEntry) {
+        if (webPairingEntry != null && linkedWebDevices != null) page = SettingsPage.LINKED_DEVICES
+    }
     var focusName by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf<LinkedSchoolAccount?>(null) }
     var removingCanteen by remember { mutableStateOf<LinkedCanteenAccount?>(null) }
@@ -243,6 +261,7 @@ fun AccountScreen(
                 account = account, isGuest = isGuest, isDemo = isDemo, isLoading = isLoading, errorMessage = errorMessage, onRetry = onRetry,
                 localSchoolName = localSchoolName, schools = schools, canteenAccounts = canteenAccounts, hasCanteenSession = canteenSession != null,
                 preferences = preferences, languageLabel = languageLabel,
+                showLinkedDevices = linkedWebDevices != null,
             )
             SettingsPage.ACCOUNT -> SettingsDetailPage(SettingsDestination.ACCOUNT.title(), back, isLoading, errorMessage, onRetry) {
                 accountPage(
@@ -254,6 +273,15 @@ fun AccountScreen(
                     onConfirmSignOut = { confirmation = AccountConfirmation.SIGN_OUT },
                     onConfirmDelete = if (onDeleteAccount != null && account != null && !isGuest && !isDemo) ({ confirmation = AccountConfirmation.DELETE_FIRST }) else null,
                 )
+            }
+            SettingsPage.LINKED_DEVICES -> if (linkedWebDevices != null) {
+                key(account?.id, schoolSession?.cacheScope, isGuest, linkedWebDevices) {
+                    LinkedDevicesPage(
+                        repository = linkedWebDevices, school = schoolSession, user = schoolUser,
+                        isGuest = isGuest, isDemo = isDemo, entry = webPairingEntry,
+                        onEntryHandled = onWebPairingEntryHandled, onSignIn = onGuestSignIn, onBack = back,
+                    )
+                }
             }
             SettingsPage.CONNECTED -> SettingsDetailPage(SettingsDestination.CONNECTED_SERVICES.title(), back, isLoading, errorMessage, onRetry) {
                 connectedServicesPage(
@@ -397,6 +425,7 @@ private fun SettingsOverview(
     hasCanteenSession: Boolean,
     preferences: NotificationPreferences,
     languageLabel: String,
+    showLinkedDevices: Boolean,
 ) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val services = remember(isGuest, schools, canteenAccounts, hasCanteenSession) {
@@ -446,6 +475,10 @@ private fun SettingsOverview(
             if (errorMessage != null) item(key = "error", contentType = "error") { SettingsErrorNotice(errorMessage, isLoading, onRetry) }
             item(key = "services", contentType = "group") {
                 SettingsGroup {
+                    if (showLinkedDevices) {
+                        DestinationRow(SettingsDestination.LINKED_DEVICES, onSelect)
+                        SettingsRowDivider()
+                    }
                     DestinationRow(SettingsDestination.CONNECTED_SERVICES, onSelect, subtitle = servicesSubtitle, status = servicesStatus)
                     SettingsRowDivider()
                     DestinationRow(SettingsDestination.NOTIFICATIONS, onSelect, subtitle = notificationsSubtitle)

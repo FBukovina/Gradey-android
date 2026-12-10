@@ -483,6 +483,20 @@ class DemoAppFlowTest {
         assertNoCredentialText()
     }
 
+    @Test fun demoCanApproveAPairingAndRevokeAllWebSessions() {
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithTag("settingsDestination-linkedDevices").performClick()
+        compose.onNodeWithTag("linkWebDeviceButton").performClick()
+        val approval = hasAnyAncestor(hasTestTag("linkedDevicesApproval"))
+        compose.onNode(hasText("Link Device") and approval).performClick()
+        compose.onNodeWithTag("webPairingConfirmationCode").assertIsDisplayed()
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithTag("settingsDetailScroll").performScrollToNode(hasTestTag("linkedDevicesRevokeAllButton"))
+        compose.onNodeWithTag("linkedDevicesRevokeAllButton").performClick()
+        compose.onNode(hasText("Log out all browsers") and hasAnyAncestor(hasTestTag("linkedDevicesRevokeDialog"))).performClick()
+        compose.onNodeWithTag("linkedDevicesEmptyState").assertExists()
+    }
+
     @Test fun demoSchoolControlsCannotOpenLoginOrRemoveSampleAccount() {
         val school = state().school
         compose.onNodeWithContentDescription("Settings").performClick()

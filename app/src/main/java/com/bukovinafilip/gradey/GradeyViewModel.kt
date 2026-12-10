@@ -11,6 +11,7 @@ import com.bukovinafilip.gradey.domain.HomeworkList
 import com.bukovinafilip.gradey.domain.KomensMessage
 import com.bukovinafilip.gradey.model.KomensSnapshot
 import com.bukovinafilip.gradey.domain.SchoolLoginStep
+import com.bukovinafilip.gradey.domain.WebPairingPayload
 import com.bukovinafilip.gradey.domain.isEduPageParentSession
 import com.bukovinafilip.gradey.model.*
 import com.bukovinafilip.gradey.network.GradeyJson
@@ -109,6 +110,7 @@ internal data class GradeyState(
     val komensReadIDs: Set<String> = emptySet(),
     val komensRefreshing: Boolean = false,
     val komensError: String? = null,
+    val webPairing: WebPairingPayload? = null,
 ) {
     /** The bottom-bar tab the current destination belongs to. */
     val rootTab: AppTab get() = if (tab.kind == DestinationKind.TAB) tab else backStack.lastOrNull { it.kind == DestinationKind.TAB } ?: AppTab.TODAY
@@ -173,7 +175,14 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
         if (destination.tab == AppTab.PERSONAL_PLANNER) {
             val draft = destination.plannerDraft?.let { PersonalPlannerItem(title = it.title, type = it.type, dueDate = it.dueDate) }
             openPlanner(day = destination.plannerDay, itemID = destination.plannerItemID, item = draft)
-        } else select(destination.tab)
+        } else {
+            select(destination.tab)
+            destination.webPairing?.let { payload -> mutableState.update { it.copy(webPairing = payload) } }
+        }
+    }
+
+    fun webPairingEntryHandled(payload: WebPairingPayload) {
+        mutableState.update { if (it.webPairing === payload) it.copy(webPairing = null) else it }
     }
 
     fun openPlanner(day: String? = null, item: PersonalPlannerItem? = null, itemID: String? = null) {
@@ -964,6 +973,7 @@ internal class GradeyViewModel(application: Application) : AndroidViewModel(appl
         // Complete local removal even when one provider is offline or the screen disappears mid-sign-out.
         withContext(NonCancellable) {
             awaitingPlannerEntry = false
+            if (pendingDestination?.webPairing != null) pendingDestination = null
             val signingOutGraph = graph
             mutableState.value = GradeyState(phase = AppPhase.SIGNED_OUT, loading = true, isDemo = graph.isDemo)
             var localCleanupFailed = false

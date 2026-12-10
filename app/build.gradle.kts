@@ -26,6 +26,7 @@ android {
 
         buildConfigField("String", "SUPABASE_URL", "\"${providers.gradleProperty("gradey.supabaseUrl").orElse("").get()}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${providers.gradleProperty("gradey.supabaseAnonKey").orElse("").get()}\"")
+        buildConfigField("String", "GRADEY_WEB_URL", "\"${providers.gradleProperty("gradey.webUrl").orElse("").get()}\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${providers.gradleProperty("gradey.googleWebClientId").orElse("").get()}\"")
         buildConfigField("String", "APPLE_OAUTH_CLIENT_ID", "\"${providers.gradleProperty("gradey.appleOAuthClientId").orElse("").get()}\"")
         buildConfigField("String", "REVENUECAT_ANDROID_KEY", "\"${providers.gradleProperty("gradey.revenueCatAndroidKey").orElse("").get()}\"")
