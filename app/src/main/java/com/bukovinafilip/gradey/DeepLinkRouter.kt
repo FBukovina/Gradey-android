@@ -2,12 +2,20 @@ package com.bukovinafilip.gradey
 
 import java.net.URI
 import java.net.URLDecoder
+import com.bukovinafilip.gradey.domain.WebPairingPayload
 import com.bukovinafilip.gradey.model.PlannerItemType
 
 internal data class PlannerDraftInput(val title: String = "", val type: PlannerItemType = PlannerItemType.HOMEWORK, val dueDate: String? = null)
-internal data class AppDestination(val tab: AppTab, val plannerItemID: String? = null, val plannerDay: String? = null, val plannerDraft: PlannerDraftInput? = null)
+internal data class AppDestination(
+    val tab: AppTab,
+    val plannerItemID: String? = null,
+    val plannerDay: String? = null,
+    val plannerDraft: PlannerDraftInput? = null,
+    val webPairing: WebPairingPayload? = null,
+)
 
 internal fun gradeyDestination(raw: String?): AppDestination? {
+    raw?.let(WebPairingPayload::parse)?.let { return AppDestination(AppTab.ACCOUNT, webPairing = it) }
     val uri = raw?.let { runCatching { URI(it) }.getOrNull() } ?: return null
     if (uri.scheme?.lowercase() !in listOf("gradey", "gradely")) return null
     return when (uri.host?.lowercase()) {

@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
         if (consumeAppleCallback(intent)) return
         val raw = intent.data?.toString()
         val destination = gradeyDestination(raw) ?: return
-        pendingLaunchLink = raw
+        pendingLaunchLink = raw.takeIf { destination.webPairing == null }
         intent.data = null
         val model = androidx.lifecycle.ViewModelProvider(this)[GradeyViewModel::class.java]
         model.openDestination(destination)
@@ -162,6 +162,7 @@ class MainActivity : ComponentActivity() {
         pendingLaunchLink = savedInstanceState?.getString("gradey.pendingLaunchLink") ?: if (savedInstanceState == null) intent?.data?.toString() else null
         val savedTab = savedInstanceState?.getString("gradey.savedTab")?.let { name -> AppTab.entries.firstOrNull { it.name == name } }
         val destination = gradeyDestination(pendingLaunchLink) ?: AppDestination(savedTab ?: AppTab.TODAY)
+        if (destination.webPairing != null) pendingLaunchLink = null
         if (BuildConfig.DEBUG) {
             seasonDateOverride = intent?.getStringExtra("gradey.seasonNow")?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
         }
@@ -464,6 +465,11 @@ private fun GradeyApp(
                                 store = recapStore, periodID = state.recapPeriodID, source = recapSource, onClose = model::back,
                             )
                             AppTab.ACCOUNT -> AccountScreen(
+                                linkedWebDevices = model.graph.linkedWebDevices,
+                                webPairingEntry = state.webPairing,
+                                onWebPairingEntryHandled = model::webPairingEntryHandled,
+                                schoolSession = state.school,
+                                schoolUser = state.dashboard.user,
                                 dance = SettingsDance(
                                     enabled = dance.enabled, connected = dance.course != null, courseCode = dance.course?.courseCode,
                                     scheduleSummary = dance.course?.scheduleSummary, needsReconnect = dance.course != null && dance.snapshot.calendarUnavailable,

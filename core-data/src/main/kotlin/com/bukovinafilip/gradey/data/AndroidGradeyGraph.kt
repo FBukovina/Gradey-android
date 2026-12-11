@@ -6,9 +6,11 @@ import com.bukovinafilip.gradey.domain.DevicePushTokenClient
 import com.bukovinafilip.gradey.domain.GradeyAuthRepository
 import com.bukovinafilip.gradey.domain.GradeyHistoryRepository
 import com.bukovinafilip.gradey.domain.LinkedAccountRepository
+import com.bukovinafilip.gradey.domain.LinkedWebDevices
 import com.bukovinafilip.gradey.domain.SchoolRepository
 import com.bukovinafilip.gradey.domain.StravaCZRepository
 import com.bukovinafilip.gradey.network.BakalariNetworkClient
+import com.bukovinafilip.gradey.network.LinkedWebDeviceClient
 import com.bukovinafilip.gradey.network.SupabaseAccountClient
 import com.bukovinafilip.gradey.network.GradeyJson
 import com.bukovinafilip.gradey.network.SupabaseConfiguration
@@ -22,12 +24,14 @@ data class AndroidGradeyConfig(
     val revenueCatAndroidKey: String,
     val useMockData: Boolean = true,
     val appleOAuthClientId: String = "",
+    val webBaseURL: String = "",
 )
 
 class AndroidGradeyGraph private constructor(
     val schoolRepository: SchoolRepository,
     val gradeyAuthRepository: GradeyAuthRepository,
     val linkedAccountRepository: LinkedAccountRepository,
+    val linkedWebDevices: LinkedWebDevices,
     val historyRepository: GradeyHistoryRepository,
     val devicePushTokenClient: DevicePushTokenClient,
     val stravaCZRepository: StravaCZRepository,
@@ -65,6 +69,7 @@ class AndroidGradeyGraph private constructor(
                     schoolInsightStore = com.bukovinafilip.gradey.domain.SchoolInsightStore(),
                     gradeyAuthRepository = auth,
                     linkedAccountRepository = MockLinkedAccountRepository(),
+                    linkedWebDevices = DemoLinkedWebDevices(),
                     historyRepository = MockGradeyHistoryRepository(),
                     devicePushTokenClient = push,
                     stravaCZRepository = MockStravaCZRepository(),
@@ -122,6 +127,7 @@ class AndroidGradeyGraph private constructor(
                 gradeyAuthRepository = authRepository,
                 canteenAccountRepository = SupabaseCanteenAccountRepository(com.bukovinafilip.gradey.network.SupabaseCanteenAccountClient(supabase), authRepository, authSecureStore),
                 linkedAccountRepository = SupabaseLinkedAccountRepository(accountClient, authRepository, authSecureStore, sessionStore, cache),
+                linkedWebDevices = LinkedWebDeviceClient(supabase, authRepository, webBaseURL = config.webBaseURL),
                 historyRepository = SupabaseHistoryRepository(accountClient, authRepository),
                 devicePushTokenClient = pushClient,
                 stravaCZRepository = AndroidStravaCZRepository(secureStore = SecureJsonStore(context, "gradey-strava-secrets", GradeyJson)),

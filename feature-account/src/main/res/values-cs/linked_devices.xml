@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="linked_devices_done">Hotovo</string>
+    <string name="settings_destination_linked_devices_title">Propojená zařízení</string>
+    <string name="linked_devices_title">Propojená zařízení</string>
+    <string name="linked_devices_heading">Používej Gradey na počítači</string>
+    <string name="linked_devices_instructions">Na počítači otevři v prohlížeči gradey.openside.tech a naskenuj QR kód. Přihlásíš se bez zadávání školního hesla.</string>
+    <string name="linked_devices_link_action">Propojit zařízení</string>
+    <string name="linked_devices_active_section">Webové relace</string>
+    <string name="linked_devices_empty_title">Žádné propojené prohlížeče</string>
+    <string name="linked_devices_empty_message">Zde se zobrazí prohlížeče přihlášené do Gradey pro web.</string>
+    <string name="linked_devices_first_login">První přihlášení</string>
+    <string name="linked_devices_last_active">Naposledy aktivní</string>
+    <string name="linked_devices_revoke_button">Odhlásit</string>
+    <string name="linked_devices_revoke_title">Odhlásit tento prohlížeč?</string>
+    <string name="linked_devices_revoke_confirm">Odhlásit prohlížeč</string>
+    <string name="linked_devices_revoke_message">%1$s okamžitě ztratí přístup k tvému účtu Gradey.</string>
+    <string name="linked_devices_revoke_all_action">Odhlásit ze všech webových relací</string>
+    <string name="linked_devices_revoke_all_title">Odhlásit ze všech webových relací?</string>
+    <string name="linked_devices_revoke_all_confirm">Odhlásit všechny prohlížeče</string>
+    <string name="linked_devices_revoke_all_message">Všechny propojené prohlížeče v Gradey pro web budou okamžitě odhlášeny.</string>
+    <string name="linked_devices_guest_message">Přihlas se pomocí Gradey ID, abys mohl propojit prohlížeče s Gradey pro web a spravovat aktivní relace.</string>
+    <string name="linked_devices_confirm_title">Propojit prohlížeč</string>
+    <string name="linked_devices_confirm_browser">Prohlížeč</string>
+    <string name="linked_devices_confirm_os">Operační systém</string>
+    <string name="linked_devices_confirm_account">Školní účet</string>
+    <string name="linked_devices_confirm_security_note">Potvrď pouze tehdy, pokud jsi Gradey pro web otevřel sám. Školní heslo zůstává pouze v tomto telefonu.</string>
+    <string name="linked_devices_confirm_link_warning">Tahle žádost nepřišla ze skeneru v Gradey. Propoj jen tehdy, když máš QR kód na obrazovce před sebou. Pokud ti ho někdo poslal, zruš to.</string>
+    <string name="linked_devices_code_title">Zadej tento kód v prohlížeči</string>
+    <string name="linked_devices_code_body">Opiš ho na stránce Gradey pro web, která ukázala QR kód. Prohlížeč se přihlásí, až bude kód sedět.</string>
+    <string name="linked_devices_code_warning">Tenhle kód nikomu neposílej. Pokud ho po tobě někdo chce, propojení zruš.</string>
+    <string name="linked_devices_code_unlink">Zrušit propojení</string>
+    <string name="linked_devices_confirm_approve">Propojit zařízení</string>
+    <string name="linked_devices_scanner_hint">Namiř fotoaparát na QR kód na stránce Gradey pro web</string>
+    <string name="linked_devices_scanner_denied_title">Přístup k fotoaparátu je vypnutý</string>
+    <string name="linked_devices_scanner_denied_message">Povol v Nastavení přístup k fotoaparátu, aby Gradey mohl naskenovat párovací QR kód.</string>
+    <string name="linked_devices_error_invalid_qr">Tento QR kód není platný párovací kód pro Gradey pro web.</string>
+    <string name="linked_devices_error_missing_school">Před propojením prohlížeče se na tomto zařízení přihlas ke školnímu účtu.</string>
+    <string name="linked_devices_request_failed">Požadavek se nepodařilo dokončit. Zkus to znovu.</string>
+    <string name="linked_devices_sign_in">Přihlásit se pomocí Gradey ID</string>
+</resources>
