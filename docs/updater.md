@@ -16,7 +16,7 @@ Phone and Wear OS currently share a package name for Wear Data Layer communicati
 
 ## Prepare a direct APK release
 
-1. Increase the phone app's `versionCode` and `versionName` in `app/build.gradle.kts`, or set the `gradey.versionCode` and `gradey.versionName` Gradle properties for the build. The checked-in version is 0.8.2 with code 13; choose a higher code for the next update. Version codes must increase for every published phone update.
+1. Increase the phone app's `versionCode` and `versionName` in `app/build.gradle.kts`, or set the `gradey.versionCode` and `gradey.versionName` Gradle properties for the build. The checked-in version is 0.9.0 with code 14; choose a higher code for the next update. Version codes must increase for every published phone update.
 2. Build a signed standalone phone APK. Use the signing key from the published 0.7 APK via the `gradey.signing.*` Gradle properties; a different key cannot update an existing installation. Do not rely on the default local debug keystore:
 
    ```bash
