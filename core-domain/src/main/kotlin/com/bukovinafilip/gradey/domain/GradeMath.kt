@@ -36,20 +36,20 @@ object GradeMath {
     fun parseMarkValue(markText: String): Double? = when (markText.trim()) {
         "1" -> 1.0
         "1+" -> 1.3
-        "1-" -> 1.7
+        "1-" -> 1.5
         "2" -> 2.0
         "2+" -> 2.3
-        "2-" -> 2.7
+        "2-" -> 2.5
         "3" -> 3.0
         "3+" -> 3.3
-        "3-" -> 3.7
+        "3-" -> 3.5
         "4" -> 4.0
         "4+" -> 4.3
-        "4-" -> 4.7
+        "4-" -> 4.5
         "5" -> 5.0
         "5+" -> 5.3
-        "5-" -> 5.7
-        else -> markText.trim().replace(",", ".").toDoubleOrNull()?.takeIf { it.isFinite() && it in 1.0..5.7 }
+        "5-" -> 5.5
+        else -> markText.trim().replace(",", ".").toDoubleOrNull()?.takeIf { it.isFinite() && it in 1.0..5.5 }
     }
 
     fun weightedAverage(marks: List<Mark>): Double? =
@@ -75,7 +75,7 @@ object GradeMath {
         markValue: Double,
         weight: Int,
     ): Double {
-        require(markValue.isFinite() && markValue in 1.0..5.7) { "Enter a valid grade from 1 to 5, optionally with + or -." }
+        require(markValue.isFinite() && markValue in 1.0..5.5) { "Enter a valid grade from 1 to 5, optionally with + or -." }
         val prepared = GradeSimulation.prepare(Subject(existingMarks, SubjectInfo("calculation"), subjectAverageText))
         return GradeSimulation.simulate(prepared, listOf(HypotheticalGrade(value = markValue, weight = weight.coerceIn(1, 10))))?.estimatedAverage
             ?: prepared.calculatedAverage ?: 0.0
@@ -123,7 +123,7 @@ object GradeMath {
         ?.trim()
         ?.replace(",", ".")
         ?.toDoubleOrNull()
-        ?.takeIf { it.isFinite() && it in 1.0..5.7 }
+        ?.takeIf { it.isFinite() && it in 1.0..5.5 }
 
     fun formattedAverage(average: Double?, locale: Locale = Locale.getDefault()): String =
         average?.takeIf { it.isFinite() }?.let { String.format(locale, "%.2f", it) } ?: "-"

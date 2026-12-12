@@ -136,7 +136,7 @@ class RecapTest {
         assertThat(recap.markCount).isEqualTo(10)
         assertThat(recap.distribution).containsExactly(4, 2, 1, 1, 0).inOrder()
         assertThat(recap.otherMarks).isEqualTo(2)
-        assertThat(recap.average!!).isWithin(1e-9).of((9.7 / 6 + 2.5) / 2)
+        assertThat(recap.average!!).isWithin(1e-9).of((9.5 / 6 + 2.5) / 2)
         assertThat(recap.comparison).isEqualTo(RecapComparison(RecapComparison.Basis.PREVIOUS_REPORT_CARD, 1.8))
         assertThat(recap.topSubject!!.name).isEqualTo("Matematika")
         assertThat(recap.topSubject!!.markCount).isEqualTo(4)
@@ -154,7 +154,7 @@ class RecapTest {
         assertThat(recap.absence!!.topSubjectHours).isEqualTo(6)
         // One school day counts once, weekends and days outside the period not at all.
         assertThat(recap.timetable).isEqualTo(RecapTimetable(lessons = 3, canceled = 1, substitutions = 1, topCanceledSubject = "Fyzika"))
-        assertThat(recap.reportCard).isEqualTo(RecapReportCard(average = 2.0, isEstimate = true, ones = 0, borderline = 1))
+        assertThat(recap.reportCard).isEqualTo(RecapReportCard(average = 2.0, isEstimate = true, ones = 0, borderline = 2))
         assertThat(recap.lastYear).isNull()
         assertThat(recap.springFromReportCard).isFalse()
         assertThat(recap.slides).containsExactly(
@@ -171,7 +171,7 @@ class RecapTest {
         assertThat(october.distribution).containsExactly(0, 2, 0, 0, 0).inOrder()
         assertThat(october.average!!).isWithin(1e-9).of(2.0)
         assertThat(october.comparison!!.basis).isEqualTo(RecapComparison.Basis.PREVIOUS_MONTH)
-        assertThat(october.comparison!!.average).isWithin(1e-9).of((3.7 / 3 + 3.5) / 2)
+        assertThat(october.comparison!!.average).isWithin(1e-9).of((3.5 / 3 + 3.5) / 2)
         // One mark per subject is not enough to rank anything in a month.
         assertThat(october.topSubject).isNull()
         assertThat(october.personality).isNull()
@@ -200,13 +200,13 @@ class RecapTest {
         // The live semester and its archived copy overlap; every mark still counts once.
         val recap = RecapBuilder.build(RecapPeriod.semester(1, 2026), RecapInput(listOf(semester, semester.copy()), today = today))
         assertThat(recap.markCount).isEqualTo(4)
-        assertThat(recap.average!!).isWithin(1e-9).of(9.7 / 6)
+        assertThat(recap.average!!).isWithin(1e-9).of(9.5 / 6)
 
         val single = RecapBuilder.build(RecapPeriod.semester(1, 2026), RecapInput(listOf(semester), today = today))
         assertThat(single.average!!).isWithin(1e-9).of(1.2)
         // September alone is only part of the subject, so the average is worked out from its marks.
         val september = RecapBuilder.build(RecapPeriod.month(9, 2026), RecapInput(listOf(semester), today = today))
-        assertThat(september.average!!).isWithin(1e-9).of(3.7 / 3)
+        assertThat(september.average!!).isWithin(1e-9).of(3.5 / 3)
     }
 
     @Test fun closedReportCardReplacesTheEstimate() {
@@ -232,7 +232,7 @@ class RecapTest {
         assertThat(lastYear.spring).isEqualTo(ReportCardPeriod(2025, 2))
         assertThat(lastYear.springAverage).isEqualTo(1.8)
         assertThat(lastYear.springAbsentHours).isEqualTo(20.0)
-        assertThat(lastYear.autumnAverage!!).isWithin(1e-9).of((9.7 / 6 + 2.5) / 2)
+        assertThat(lastYear.autumnAverage!!).isWithin(1e-9).of((9.5 / 6 + 2.5) / 2)
         assertThat(lastYear.autumnAbsentHours).isEqualTo(11)
         assertThat(recap.springFromReportCard).isTrue()
         assertThat(recap.slides).contains(RecapSlide.LAST_YEAR)
