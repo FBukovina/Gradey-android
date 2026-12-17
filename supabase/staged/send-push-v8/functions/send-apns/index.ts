@@ -1,5 +1,5 @@
 import { adminClient, providerSecretKey } from "../_shared/client.ts";
-import { errorResponse, handleOptions, json } from "../_shared/http.ts";
+import { errorResponse, handleOptions, json, secretsMatch } from "../_shared/http.ts";
 import {
   defaultNotificationPreferences,
   deliveryBatches,
@@ -933,10 +933,9 @@ function base64URL(value: string | Uint8Array) {
 function assertInternalCaller(req: Request) {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cronSecret = Deno.env.get("CRON_SECRET");
-  const isServiceRole = serviceRoleKey != null &&
-    req.headers.get("Authorization") === `Bearer ${serviceRoleKey}`;
-  const isCron = cronSecret != null &&
-    req.headers.get("x-cron-secret") === cronSecret;
+  const isServiceRole = !!serviceRoleKey &&
+    secretsMatch(req.headers.get("Authorization"), `Bearer ${serviceRoleKey}`);
+  const isCron = secretsMatch(req.headers.get("x-cron-secret"), cronSecret);
   if (!isServiceRole && !isCron) {
     throw new Response("Internal dispatcher credentials required", {
       status: 401,
