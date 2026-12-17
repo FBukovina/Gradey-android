@@ -30,7 +30,7 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.register-device]
-verify_jwt = true
+verify_jwt = false
 
 [functions.update-notification-preferences]
 verify_jwt = true
