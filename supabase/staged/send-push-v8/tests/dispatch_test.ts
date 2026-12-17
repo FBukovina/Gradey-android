@@ -423,3 +423,42 @@ Deno.test("actual dispatcher retains the five-attempt bound and excludes other o
     false,
   );
 });
+
+Deno.test("actual entrypoint rejects missing, empty, wrong and prefix internal credentials before claiming events", async () => {
+  const database = new Database();
+  setClient(database);
+  globalThis.fetch = fixtureFetch;
+  currentFetch = () => Promise.reject(new Error("unexpected network call"));
+  const rejected: Record<string, string>[] = [
+    {},
+    { "x-cron-secret": "" },
+    { "x-cron-secret": "fixture-cro" },
+    { "x-cron-secret": "fixture-cronx" },
+    { "x-cron-secret": "Fixture-cron" },
+    { Authorization: "Bearer " },
+    { Authorization: "Bearer undefined" },
+    { Authorization: "fixture-service-role" },
+    { Authorization: "Bearer fixture-service-rol" },
+  ];
+  try {
+    for (const serviceRoleKey of ["fixture-service-role", undefined]) {
+      Deno.env.get = (key: string) =>
+        key === "SUPABASE_SERVICE_ROLE_KEY" ? serviceRoleKey : variables[key];
+      for (const headers of rejected) {
+        const response = await handler(
+          new Request("https://fixture.invalid/send-apns", {
+            method: "POST",
+            headers,
+            body: "{}",
+          }),
+        );
+        assert.equal(response.status, 401, JSON.stringify(headers));
+        await response.body?.cancel();
+      }
+    }
+    assert.equal(database.claims, 0);
+  } finally {
+    Deno.env.get = oldEnvGet;
+    globalThis.fetch = oldFetch;
+  }
+});
