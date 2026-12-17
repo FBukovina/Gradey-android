@@ -1,5 +1,5 @@
 import { isProviderAuthenticationError, parseBakalariTokenResponse, ProviderAuthenticationError, resolveBakalariPollingSecret } from "../_shared/bakalari-provider-session.ts";
-import { requireSafeProviderURL } from "../_shared/provider-url.ts";
+import { providerFetch, requireSafeProviderURL } from "../_shared/provider-url.ts";
 import { isEduPageParentSession, eduPageParentSyncReason } from "../_shared/edupage-polling.ts";
 import { adminClient, providerSecretKey } from "../_shared/client.ts";
 import { errorResponse, handleOptions, json } from "../_shared/http.ts";
@@ -193,7 +193,7 @@ async function fetchBakalariMarks(
 }
 
 function requestBakalariMarks(secret: Record<string, any>, baseURL: string) {
-  return fetch(new URL("api/3/marks", baseURL).toString(), {
+  return providerFetch(new URL("api/3/marks", baseURL).toString(), {
     headers: {
       Authorization: `${secret.tokenType || "Bearer"} ${secret.accessToken}`,
       Accept: "application/json",
@@ -235,7 +235,7 @@ async function requestBakalariTokens(baseURL: string, fields: Record<string, str
     client_id: "ANDR",
     ...fields,
   });
-  const response = await fetch(new URL("api/login", baseURL).toString(), {
+  const response = await providerFetch(new URL("api/login", baseURL).toString(), {
     method: "POST",
     headers: {
       Accept: "application/json",
@@ -343,7 +343,7 @@ async function fetchEduPageMarks(secret: Record<string, any>, baseURL: string) {
 
   const url = new URL("znamky/", baseURL);
   url.searchParams.set("barNoSkin", "1");
-  const response = await fetch(url, {
+  const response = await providerFetch(url, {
     headers: {
       Accept: "text/html,application/xhtml+xml",
       Cookie: `PHPSESSID=${eduPage.sessionID}`,
