@@ -133,6 +133,8 @@ interface GradeyAuthRepository {
     suspend fun completeAppleSignIn(callbackURL: String): GradeyAuthSession = throw AccountFailureException(AccountFailureReason.APPLE_SIGN_IN_UNAVAILABLE)
     suspend fun cancelAppleSignIn() {}
     suspend fun signOut()
+    /** Retries server logouts of sessions signed out while offline. */
+    suspend fun retryPendingSignOuts() {}
 }
 
 interface LinkedAccountRepository {

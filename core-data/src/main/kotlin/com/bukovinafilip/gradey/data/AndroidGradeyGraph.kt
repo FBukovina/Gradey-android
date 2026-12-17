@@ -16,6 +16,8 @@ import com.bukovinafilip.gradey.network.GradeyJson
 import com.bukovinafilip.gradey.network.SupabaseConfiguration
 import com.bukovinafilip.gradey.network.SupabaseDevicePushTokenClient
 import com.bukovinafilip.gradey.network.SupabaseGradeyAuthRepository
+import com.bukovinafilip.gradey.model.PendingGradeySignOut
+import kotlinx.serialization.builtins.ListSerializer
 
 data class AndroidGradeyConfig(
     val supabaseUrl: String,
@@ -99,6 +101,10 @@ class AndroidGradeyGraph private constructor(
                     }
                 },
                 sessionLoader = { authSecureStore.load("gradey.auth.session", com.bukovinafilip.gradey.model.GradeyAuthSession.serializer()) },
+                pendingSignOutStore = { queue ->
+                    authSecureStore.save(PENDING_SIGN_OUTS_KEY, queue.takeIf { it.isNotEmpty() }, PendingSignOutsSerializer)
+                },
+                pendingSignOutLoader = { authSecureStore.load(PENDING_SIGN_OUTS_KEY, PendingSignOutsSerializer).orEmpty() },
                 pendingAppleStore = appleSignInStore::save,
                 pendingAppleLoader = appleSignInStore::load,
             )
@@ -141,3 +147,6 @@ class AndroidGradeyGraph private constructor(
         }
     }
 }
+
+private const val PENDING_SIGN_OUTS_KEY = "gradey.auth.pendingSignOuts"
+private val PendingSignOutsSerializer = ListSerializer(PendingGradeySignOut.serializer())

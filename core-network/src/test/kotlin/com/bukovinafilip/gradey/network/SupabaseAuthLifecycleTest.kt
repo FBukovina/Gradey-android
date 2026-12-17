@@ -3,6 +3,7 @@ package com.bukovinafilip.gradey.network
 import com.bukovinafilip.gradey.domain.GradeySessionExpiredException
 import com.bukovinafilip.gradey.model.GradeyAccount
 import com.bukovinafilip.gradey.model.GradeyAuthSession
+import com.bukovinafilip.gradey.model.PendingGradeySignOut
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -24,13 +25,15 @@ import java.util.concurrent.TimeUnit
 class SupabaseAuthLifecycleTest {
     private lateinit var server: MockWebServer
     private var stored: GradeyAuthSession? = null
+    private var pendingSignOuts: List<PendingGradeySignOut> = emptyList()
     private val now = 1_800_000_000_000L
 
     @Before fun setup() { server = MockWebServer().also { it.start() } }
     @After fun teardown() { server.shutdown() }
-    private fun repository() = SupabaseGradeyAuthRepository(
-        SupabaseConfiguration(server.url("/").toString(), "public-key"),
+    private fun repository(url: String = server.url("/").toString()) = SupabaseGradeyAuthRepository(
+        SupabaseConfiguration(url, "public-key"),
         sessionStore = { stored = it }, sessionLoader = { stored }, nowProvider = { now },
+        pendingSignOutStore = { pendingSignOuts = it }, pendingSignOutLoader = { pendingSignOuts },
     )
     private fun session(expired: Boolean = true) = GradeyAuthSession(
         "old-token", "old-refresh", expiresAtEpochMillis = if (expired) now else now + 3_600_000,
@@ -127,5 +130,71 @@ class SupabaseAuthLifecycleTest {
         assertTrue(refresh.await().exceptionOrNull() is GradeySessionExpiredException)
         signOut.join()
         assertNull(stored)
+    }
+
+    @Test fun signOutEndsOnlyThisDevicesSession() = runTest {
+        stored = session(expired = false)
+        server.enqueue(MockResponse().setResponseCode(204))
+        repository().signOut()
+        val logout = server.takeRequest()
+        assertEquals("/auth/v1/logout?scope=local", logout.path)
+        assertEquals("Bearer old-token", logout.getHeader("Authorization"))
+        assertNull(stored)
+        assertTrue(pendingSignOuts.isEmpty())
+    }
+
+    @Test fun offlineSignOutIsKeptAndRetriedOnNextStart() = runTest {
+        stored = session(expired = false)
+        val offline = MockWebServer().apply { start() }
+        val offlineURL = offline.url("/").toString()
+        offline.shutdown()
+        repository(offlineURL).signOut()
+        assertNull(stored)
+        assertEquals(listOf(PendingGradeySignOut("old-token", "old-refresh")), pendingSignOuts)
+
+        server.enqueue(MockResponse().setResponseCode(204))
+        repository().retryPendingSignOuts()
+        assertEquals("/auth/v1/logout?scope=local", server.takeRequest().path)
+        assertTrue(pendingSignOuts.isEmpty())
+    }
+
+    @Test fun serverErrorKeepsPendingSignOutQueued() = runTest {
+        stored = session(expired = false)
+        server.enqueue(MockResponse().setResponseCode(503))
+        repository().signOut()
+        assertEquals(1, server.requestCount)
+        assertEquals(listOf(PendingGradeySignOut("old-token", "old-refresh")), pendingSignOuts)
+    }
+
+    @Test fun pendingSignOutWaitsWhileAnotherSessionIsSignedIn() = runTest {
+        pendingSignOuts = listOf(PendingGradeySignOut("old-token", "old-refresh"))
+        stored = session(expired = false).copy(accessToken = "new-token", refreshToken = "new-refresh")
+        repository().retryPendingSignOuts()
+        assertEquals(0, server.requestCount)
+        assertEquals(listOf(PendingGradeySignOut("old-token", "old-refresh")), pendingSignOuts)
+    }
+
+    @Test fun expiredPendingSignOutIsRenewedOnceToEndTheSession() = runTest {
+        pendingSignOuts = listOf(PendingGradeySignOut("old-token", "old-refresh"))
+        server.enqueue(MockResponse().setResponseCode(401))
+        server.enqueue(MockResponse().setBody(token()))
+        server.enqueue(MockResponse().setResponseCode(204))
+        repository().retryPendingSignOuts()
+        assertEquals("/auth/v1/logout?scope=local", server.takeRequest().path)
+        assertTrue(server.takeRequest().path!!.startsWith("/auth/v1/token?grant_type=refresh_token"))
+        val logout = server.takeRequest()
+        assertEquals("/auth/v1/logout?scope=local", logout.path)
+        assertEquals("Bearer fresh-token", logout.getHeader("Authorization"))
+        assertTrue(pendingSignOuts.isEmpty())
+        assertNull(stored)
+    }
+
+    @Test fun revokedPendingSignOutIsDropped() = runTest {
+        pendingSignOuts = listOf(PendingGradeySignOut("old-token", "old-refresh"))
+        server.enqueue(MockResponse().setResponseCode(401))
+        server.enqueue(MockResponse().setResponseCode(400))
+        repository().retryPendingSignOuts()
+        assertEquals(2, server.requestCount)
+        assertTrue(pendingSignOuts.isEmpty())
     }
 }
