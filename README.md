@@ -2,6 +2,8 @@
 
 Native Kotlin companion to [Gradey](https://github.com/FBukovina/Gradely), with Jetpack Compose, phone widgets and Wear OS.
 
+**[NO-CLAUDE](LICENSE)** · All rights reserved. The license prohibits use of Gradey’s original material by Anthropic or through any of its models or services, including Claude Code.
+
 Version 0.8.1 fixes the Next Lesson widget skipping morning lessons that start before 10:00. See [the 0.8.1 release notes](docs/releases/0.8.1.md).
 
 Version 0.8 fixes cropped launcher icons, keeps pinned shortcuts in place when the season changes, and gives the Next Lesson widget a Material You design. See [the 0.8 release notes](docs/releases/0.8.md).
