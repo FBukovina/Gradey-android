@@ -482,6 +482,20 @@ data class GradeyAuthSession(
     val authorizationHeader: String get() = "$tokenType $accessToken"
 }
 
+/** A signed-out Gradey ID session whose server logout has not gone through yet. Only used for that logout. */
+@Serializable
+data class PendingGradeySignOut(
+    val accessToken: String,
+    val refreshToken: String? = null,
+    val tokenType: String = "Bearer",
+) {
+    val authorizationHeader: String get() = "$tokenType $accessToken"
+
+    companion object {
+        fun of(session: GradeyAuthSession) = PendingGradeySignOut(session.accessToken, session.refreshToken, session.tokenType)
+    }
+}
+
 @Serializable
 data class LinkedSchoolAccount(
     val id: String,

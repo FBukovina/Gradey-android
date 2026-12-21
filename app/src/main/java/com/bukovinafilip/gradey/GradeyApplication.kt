@@ -1,10 +1,16 @@
 package com.bukovinafilip.gradey
 
 import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
 import com.bukovinafilip.gradey.data.AndroidGradeyConfig
 import com.bukovinafilip.gradey.data.AndroidGradeyGraph
 import com.revenuecat.purchases.Purchases
 import com.revenuecat.purchases.PurchasesConfiguration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class GradeyApplication : Application() {
     val updates by lazy { com.bukovinafilip.gradey.updates.AppUpdateManager(this) }
@@ -16,6 +22,7 @@ class GradeyApplication : Application() {
         com.bukovinafilip.gradey.data.AndroidPlannerCalendarAdapter(this),
     ) }
     val demoPlanner by lazy { com.bukovinafilip.gradey.data.InMemoryPersonalPlannerRepository() }
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     lateinit var graph: AndroidGradeyGraph
         private set
 
@@ -49,5 +56,18 @@ class GradeyApplication : Application() {
         )
         activeGraph = if (getSharedPreferences("gradey-mode", 0).getBoolean("guest", false)) localGraph else graph
         updates.start()
+        retryPendingSignOutsWhenOnline()
+    }
+
+    /** The first callback arrives right away when online, so this also covers app start. */
+    private fun retryPendingSignOutsWhenOnline() {
+        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return
+        runCatching {
+            connectivity.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    appScope.launch { runCatching { graph.gradeyAuthRepository.retryPendingSignOuts() } }
+                }
+            })
+        }
     }
 }

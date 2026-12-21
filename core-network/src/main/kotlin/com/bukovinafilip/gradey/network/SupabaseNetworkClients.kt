@@ -11,6 +11,7 @@ import com.bukovinafilip.gradey.domain.GradeySessionExpiredException
 import com.bukovinafilip.gradey.model.GradeyAccount
 import com.bukovinafilip.gradey.model.GradeyAuthSession
 import com.bukovinafilip.gradey.model.NotificationPreferences
+import com.bukovinafilip.gradey.model.PendingGradeySignOut
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -44,12 +45,17 @@ class SupabaseGradeyAuthRepository(
     private val nowProvider: () -> Long = System::currentTimeMillis,
     private val pendingAppleStore: (suspend (PendingAppleSignIn?) -> Unit)? = null,
     private val pendingAppleLoader: (suspend () -> PendingAppleSignIn?)? = null,
+    private val pendingSignOutStore: (suspend (List<PendingGradeySignOut>) -> Unit)? = null,
+    private val pendingSignOutLoader: (suspend () -> List<PendingGradeySignOut>)? = null,
 ) : GradeyAuthRepository {
     private val authHttpClient = okHttpClient.newBuilder().followRedirects(false).followSslRedirects(false).build()
     private val refreshMutex = Mutex()
     private val authStateMutex = Mutex()
     private var authStateEpoch = 0L
     private var memoryPendingApple: PendingAppleSignIn? = null
+    private val pendingSignOutMutex = Mutex()
+    private val revocationMutex = Mutex()
+    private var memoryPendingSignOuts: List<PendingGradeySignOut> = emptyList()
 
     override suspend fun cachedSession(): GradeyAuthSession? =
         authStateMutex.withLock { sessionLoader() }
@@ -210,36 +216,96 @@ class SupabaseGradeyAuthRepository(
                 // Invalidate in-flight refresh/sign-in responses before the durable clear.
                 authStateEpoch += 1
                 storePendingApple(null)
+                // Queued before the local clear, so an offline sign-out still ends it on the server.
+                session?.let { queued -> updatePendingSignOuts { it - PendingGradeySignOut.of(queued) + PendingGradeySignOut.of(queued) } }
                 sessionStore(null)
                 session
             }
         }
 
-    private suspend fun revokeSignedOutSession(session: GradeyAuthSession) {
+    override suspend fun signOut() {
+        if (takeLocalSessionForSignOut() != null) retryPendingSignOuts()
+    }
+
+    override suspend fun retryPendingSignOuts() {
         if (!configuration.isConfigured) return
-        refreshMutex.withLock {
-            // Never let cleanup for account A revoke or otherwise delay a session
-            // that account B has already adopted while local teardown was running.
-            if (authStateMutex.withLock { sessionLoader() != null }) return@withLock
-            try {
-                val request = Request.Builder()
-                    .url(configuration.url.appendPath("auth/v1/logout"))
-                    .post(jsonBody("{}"))
-                    .header("apikey", configuration.anonKey)
-                    .header("Authorization", session.authorizationHeader)
-                    .build()
-                authHttpClient.executeString(request)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Throwable) {
-                // The captured session is already absent locally; remote logout is best effort.
+        revocationMutex.withLock {
+            val attempted = mutableSetOf<PendingGradeySignOut>()
+            while (true) {
+                // Never let cleanup for account A revoke or otherwise delay a session
+                // that account B has adopted since; retry after the next sign-out.
+                if (authStateMutex.withLock { sessionLoader() != null }) return@withLock
+                val next = loadPendingSignOuts().firstOrNull { it !in attempted } ?: return@withLock
+                attempted += next
+                revokePendingSignOut(next)
             }
         }
     }
 
-    override suspend fun signOut() {
-        takeLocalSessionForSignOut()?.let { revokeSignedOutSession(it) }
+    /** Ends one signed-out session with `scope=local`; other installations of the same Gradey ID keep theirs. */
+    private suspend fun revokePendingSignOut(entry: PendingGradeySignOut) {
+        when (pendingSignOutRequest(LOCAL_LOGOUT_PATH, entry.authorizationHeader, "{}")) {
+            is PendingSignOutResult.Succeeded -> return updatePendingSignOuts { it - entry }
+            PendingSignOutResult.Unavailable -> return
+            PendingSignOutResult.Rejected -> Unit
+        }
+        // An expired access token cannot log out; renew it once to end the session.
+        val refreshToken = entry.refreshToken?.trim()?.takeIf(String::isNotEmpty)
+            ?: return updatePendingSignOuts { it - entry }
+        val refreshBody = GradeyJson.encodeToString(RefreshTokenRequest(refreshToken))
+        val renewed = when (val result = pendingSignOutRequest("auth/v1/token?grant_type=refresh_token", null, refreshBody)) {
+            is PendingSignOutResult.Succeeded -> {
+                val response = runCatching { GradeyJson.decodeFromString<SupabaseTokenResponse>(result.body) }.getOrNull() ?: return
+                PendingGradeySignOut(response.accessToken, response.refreshToken ?: refreshToken, response.tokenType ?: entry.tokenType)
+                    .also { renewed -> updatePendingSignOuts { queue -> queue.map { if (it == entry) renewed else it } } }
+            }
+            // Already revoked or expired on the server.
+            PendingSignOutResult.Rejected -> return updatePendingSignOuts { it - entry }
+            PendingSignOutResult.Unavailable -> return
+        }
+        if (pendingSignOutRequest(LOCAL_LOGOUT_PATH, renewed.authorizationHeader, "{}") != PendingSignOutResult.Unavailable) {
+            updatePendingSignOuts { it - renewed }
+        }
     }
+
+    private sealed interface PendingSignOutResult {
+        class Succeeded(val body: String) : PendingSignOutResult
+        /** The server refused the token, so retrying it cannot help. */
+        object Rejected : PendingSignOutResult
+        /** Offline, rate limited or a server error: keep it queued. */
+        object Unavailable : PendingSignOutResult
+    }
+
+    private suspend fun pendingSignOutRequest(path: String, authorization: String?, body: String): PendingSignOutResult {
+        val request = Request.Builder()
+            .url(configuration.url.appendPath(path))
+            .post(jsonBody(body))
+            .header("Accept", "application/json")
+            .header("apikey", configuration.anonKey)
+            .apply { if (authorization != null) header("Authorization", authorization) }
+            .build()
+        return try {
+            PendingSignOutResult.Succeeded(authHttpClient.executeString(request))
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: GradeyApiException) {
+            val status = error.statusCode
+            if (status in 400..499 && status != 408 && status != 429) PendingSignOutResult.Rejected else PendingSignOutResult.Unavailable
+        } catch (_: Exception) {
+            PendingSignOutResult.Unavailable
+        }
+    }
+
+    private suspend fun loadPendingSignOuts(): List<PendingGradeySignOut> =
+        pendingSignOutMutex.withLock { pendingSignOutLoader?.invoke() ?: memoryPendingSignOuts }
+
+    private suspend fun updatePendingSignOuts(transform: (List<PendingGradeySignOut>) -> List<PendingGradeySignOut>) {
+        pendingSignOutMutex.withLock {
+            val updated = transform(pendingSignOutLoader?.invoke() ?: memoryPendingSignOuts).takeLast(MAX_PENDING_SIGN_OUTS)
+            if (pendingSignOutStore != null) pendingSignOutStore.invoke(updated) else memoryPendingSignOuts = updated
+        }
+    }
+
 
     private suspend inline fun <reified T> send(
         path: String,
@@ -338,6 +404,9 @@ class SupabaseGradeyAuthRepository(
 
     private companion object {
         const val REFRESH_LEEWAY_MILLIS = 60_000L
+        // GoTrue defaults to a global logout, which would also end other devices' sessions.
+        const val LOCAL_LOGOUT_PATH = "auth/v1/logout?scope=local"
+        const val MAX_PENDING_SIGN_OUTS = 10
     }
 
     private data class AuthStateSnapshot(
