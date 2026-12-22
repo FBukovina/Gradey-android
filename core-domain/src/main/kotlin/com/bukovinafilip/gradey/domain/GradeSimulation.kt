@@ -90,7 +90,7 @@ object GradeSimulation {
                 excluded += records.size - 1
             }
             val value = GradeMath.parseMarkValue(first.markText)
-            if (subject.pointsOnly || first.isPoints || first.type == "unsupported" || value == null || value !in 1.0..5.7) {
+            if (subject.pointsOnly || first.isPoints || first.type == "unsupported" || value == null || value !in 1.0..5.5) {
                 excluded++
                 issues += GradeCalculationIssue.EXCLUDED_MARKS
                 return@forEach
@@ -140,7 +140,7 @@ object GradeSimulation {
 
     fun simulate(prepared: PreparedGradeCalculation, additions: List<HypotheticalGrade>): GradeSimulationResult? {
         if (additions.size > MaximumHypotheticalGrades || additions.map { it.id }.distinct().size != additions.size ||
-            additions.any { !it.value.isFinite() || it.value !in 1.0..5.7 || it.weight !in 1..10 }) return null
+            additions.any { !it.value.isFinite() || it.value !in 1.0..5.5 || it.weight !in 1..10 }) return null
         val sum = additions.fold(prepared.weightedSum) { acc, grade -> acc + grade.value * grade.weight }
         val weight = additions.fold(prepared.totalWeight) { acc, grade -> acc + grade.weight }
         if (!sum.isFinite() || !weight.isFinite() || weight <= 0) return null

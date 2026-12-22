@@ -21,7 +21,12 @@ class GradeMathTest {
             assertThat(GradeMath.parseAverageText(value)).isNull()
         }
         assertThat(GradeMath.parseMarkValue(" 2,5 ")).isEqualTo(2.5)
-        assertThat(GradeMath.parseMarkValue("5-")).isEqualTo(5.7)
+        assertThat(GradeMath.parseMarkValue("1-")).isEqualTo(1.5)
+        assertThat(GradeMath.parseMarkValue("2-")).isEqualTo(2.5)
+        assertThat(GradeMath.parseMarkValue("3-")).isEqualTo(3.5)
+        assertThat(GradeMath.parseMarkValue("4-")).isEqualTo(4.5)
+        assertThat(GradeMath.parseMarkValue("5-")).isEqualTo(5.5)
+        assertThat(GradeMath.weightedAverage(listOf(mark("a", "1-", 1.0)))).isEqualTo(1.5)
         assertThat(GradeMath.formattedAverage(Double.NaN)).isEqualTo("-")
         assertThat(GradeMath.band(Double.NaN)).isEqualTo(GradeBand.NEUTRAL)
     }
