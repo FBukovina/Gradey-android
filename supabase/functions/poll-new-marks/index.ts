@@ -2,7 +2,7 @@ import { isProviderAuthenticationError, parseBakalariTokenResponse, ProviderAuth
 import { requireSafeProviderURL } from "../_shared/provider-url.ts";
 import { isEduPageParentSession, eduPageParentSyncReason } from "../_shared/edupage-polling.ts";
 import { adminClient, providerSecretKey } from "../_shared/client.ts";
-import { errorResponse, handleOptions, json } from "../_shared/http.ts";
+import { errorResponse, handleOptions, json, secretsMatch } from "../_shared/http.ts";
 import { markFingerprint, notificationBody } from "../_shared/marks.ts";
 
 Deno.serve(async (req) => {
@@ -453,7 +453,7 @@ async function invokeSendPush(eventIDs: string[]) {
 function assertCronSecret(req: Request) {
   const expected = Deno.env.get("CRON_SECRET");
   if (!expected) throw new Response("Cron authentication is not configured", { status: 503 });
-  if (req.headers.get("x-cron-secret") !== expected) {
+  if (!secretsMatch(req.headers.get("x-cron-secret"), expected)) {
     throw new Response("Invalid cron secret", { status: 401 });
   }
 }
